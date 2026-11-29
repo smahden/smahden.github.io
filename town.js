@@ -418,6 +418,8 @@
       rectO(g, dx - 2, bh - 3, dw + 4, 2, "#cbbfa8");
     }
     b.door = { x: b.px + dx - 2, y: b.py + dy - 3, w: dw + 4, h: dh + 3 };
+    b.roofTop = { tower: -15, dome: roofH - bw * 0.36 - 11, vault: wallTop - 15, columns: 8 }[b.style];
+    if (b.roofTop === undefined) b.roofTop = 6;   // gabled roofs start at y = 6
     b.sprite = c;
   }
   buildings.forEach(makeBuilding);
@@ -439,6 +441,7 @@
     g.fillStyle = "#c9b99a"; g.fillRect(10, 9, 10, 1); g.fillRect(40, 8, 12, 1); g.fillRect(40, 10, 9, 1);
     g.fillStyle = "#e5786a"; g.fillRect(14, -1, 2, 2); g.fillRect(29, 0, 2, 2); g.fillRect(45, -1, 2, 2);
     board.sprite = c;
+    board.roofTop = -14;
     board.windows = [];
     board.door = { x: board.px + 4, y: board.py - 6, w: board.pw - 8, h: 22 };
   })();
@@ -503,12 +506,12 @@
     { kind: "person", pal: { skin: "#e8b48a", hair: "#7a4b2a", shirt: "#ef8a7a", pants: "#5a4a7a", shoe: "#2b2233" }, x: 20 * T, y: 15 * T, area: [18, 13, 29, 20],
       line: "Welcome to Mahden Town! Walk up to any door and press E (or tap) to step inside." },
     { kind: "person", pal: { skin: "#f5d0b0", hair: "#e0b44a", shirt: "#9b7be0", pants: "#3b4a6b", shoe: "#2b2233" }, x: 8 * T, y: 12 * T, area: [3, 11, 20, 12],
-      line: "Did you hear? Mahden's thesis app raised Grade 4 test scores by 20%! 📈" },
+      line: "Did you hear? Mahden's thesis app raised Grade 4 test scores by 20%!" },
     { kind: "person", pal: { skin: "#c98f68", hair: "#2a1d18", shirt: "#f2c45a", pants: "#4a5a4a", shoe: "#2b2233" }, x: 38 * T, y: 22 * T, area: [26, 21, 45, 22],
       line: "Psst… every project in the Gallery ships with real tests. 195 of them!" },
     { kind: "person", pal: { skin: "#f2c9a0", hair: "#b0503a", shirt: "#6fb4ea", pants: "#5a4a7a", shoe: "#2b2233" }, x: 30 * T, y: 26 * T, area: [29, 23, 33, 28],
-      line: "Want to work with Mahden? The Post Office ✉️ is the place." },
-    { kind: "cat", x: 15 * T, y: 26 * T, area: [11, 23, 18, 28], line: "Mrrp. 🐾 (The cat approves of zero-dependency code.)" },
+      line: "Want to work with Mahden? The Post Office is the place." },
+    { kind: "cat", x: 15 * T, y: 26 * T, area: [11, 23, 18, 28], line: "Mrrp. (The cat approves of zero-dependency code.)" },
   ];
   npcs.forEach((n) => Object.assign(n, { dir: "down", phase: 0, tx: n.x, ty: n.y, wait: rand() * 2, moving: false, bubble: 0, bubbleVel: 0, bob: rand() * 6 }));
 
@@ -773,7 +776,10 @@
 
   let nearPlace = null;
   let rearmFrom = null;   // a place that must be walked away from before walking-in works again
+  let promptOnTop = false;
   function updatePrompt() {
+    const low = (player.y - cam.y) * zoom > ch * 0.55;
+    if (low !== promptOnTop) { promptOnTop = low; promptEl.classList.toggle("is-top", low); }
     let best = null, bd = 20;
     places.forEach((b) => {
       const d = Math.hypot(player.x - b.front.x, player.y - b.front.y);
@@ -1165,16 +1171,21 @@
     g.font = `700 ${fs}px Inter, system-ui, sans-serif`;
     const labels = [];
     places.forEach((b) => {
-      const [x0, y0] = toS(b.px + b.pw / 2, b.style === "board" ? b.py - 22 : b.py + 2);
+      const [x0, roofY] = toS(b.px + b.pw / 2, b.py + b.roofTop);
       const left = (b.px - camX) * zoom, right = (b.px + b.pw - camX) * zoom;
-      if (right < 0 || left > cw || y0 < -40 || y0 > ch + 40) return;   // building off screen
+      if (right < 0 || left > cw || roofY < -40 || roofY > ch - 4) return;   // roof not on screen   // building off screen
       const sc = Math.max(0.6, b.signScale);
-      const text = `${b.icon} ${b.short}`;
-      const tw = g.measureText(text).width + fs * 1.1, th = fs * 1.75;
+      // iPhone browsers measure emoji as ~0 wide in canvas, so the icon gets a
+      // fixed slot and only the plain text is measured.
+      const text = b.short;
+      const iconW = fs * 1.35, gap = fs * 0.35, pad = fs * 0.6;
+      const textW = g.measureText(text).width;
+      const tw = pad + iconW + gap + textW + pad, th = fs * 1.75;
+      const y0 = roofY - (th * sc) / 2 - 3;   // sits just above the roof's highest point
       const half = (tw / 2) * sc + 6, halfH = (th / 2) * sc + 4;
       const sx = Math.max(half, Math.min(cw - half, x0));
       const sy = Math.max(halfH, Math.min(ch - halfH, y0));
-      labels.push({ b, text, tw, th, sc, sx, sy, w: tw * sc, h: th * sc, pinned: Math.abs(sx - x0) > 0.5 });
+      labels.push({ b, text, iconW, gap, pad, tw, th, sc, sx, sy, w: tw * sc, h: th * sc, pinned: Math.abs(sx - x0) > 0.5 });
     });
     labels.sort((p, q) => (q.b.near > 0.5) - (p.b.near > 0.5) || p.pinned - q.pinned);
     const placed = [];
@@ -1188,7 +1199,11 @@
       g.fillStyle = l.b.near > 0.5 ? "#fff3b0" : "#fffaf0";
       roundRect(g, -l.tw / 2, -l.th / 2, l.tw, l.th, l.th / 2); g.fill();
       g.strokeStyle = OUT; g.lineWidth = 1.5; g.stroke();
-      g.fillStyle = OUT; g.fillText(l.text, 0, 1);
+      // Draw left-aligned from known positions instead of trusting centring.
+      g.textAlign = "left";
+      g.fillText(l.b.icon, -l.tw / 2 + l.pad, 1);
+      g.fillStyle = OUT; g.fillText(l.text, -l.tw / 2 + l.pad + l.iconW + l.gap, 1);
+      g.textAlign = "center";
       g.restore();
     });
     npcs.forEach((n) => {

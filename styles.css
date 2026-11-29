@@ -1232,3 +1232,8 @@ html:not(.has-js) .reveal { opacity: 1; transform: none; }
   .btn-lg { padding: 0.85rem 1.6rem; font-size: 1rem; }
   .back-to-top { right: 14px; bottom: 14px; }
 }
+
+/* The door prompt moves to the top of the map when the character is in the
+   lower half, so it never covers the building you are standing at. */
+.town-stage .town-prompt.is-top { top: 14px; bottom: auto; transform: translate(-50%, -24px) scale(0.92); }
+.town-stage .town-prompt.is-top.is-visible { transform: translate(-50%, 0) scale(1); }
