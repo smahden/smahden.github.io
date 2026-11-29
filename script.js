@@ -48,7 +48,6 @@
   // Live setting: the toggle can flip it at any time, so read it per call
   // rather than capturing a boolean at load.
   const motionOn = () => root.getAttribute("data-motion") !== "off";
-  const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   let typing = false;
 
@@ -240,99 +239,6 @@
     });
   }
 
-  /* ---------- Frame-smoothed pointer motion ----------
-     Pointer events fire faster than the screen refreshes, and writing the raw
-     value each time makes the movement twitch. Each effect stores a target and
-     one animation loop eases the rendered value toward it, so motion glides.  */
-
-  const lerp = (from, to, amount) => from + (to - from) * amount;
-
-  function smoothPointer(element, options) {
-    const target = { x: 0, y: 0 };
-    const current = { x: 0, y: 0 };
-    const apply = options.apply;
-    const ease = options.ease || 0.12;
-    let running = false;
-
-    function frame() {
-      current.x = lerp(current.x, target.x, ease);
-      current.y = lerp(current.y, target.y, ease);
-      apply(current.x, current.y);
-
-      // Stop the loop once it has effectively settled, to save battery.
-      if (Math.abs(current.x - target.x) > 0.0005 || Math.abs(current.y - target.y) > 0.0005) {
-        requestAnimationFrame(frame);
-      } else {
-        apply(target.x, target.y);
-        running = false;
-      }
-    }
-
-    function start() {
-      if (running) return;
-      running = true;
-      requestAnimationFrame(frame);
-    }
-
-    element.addEventListener("pointermove", function (event) {
-      if (!motionOn() || !finePointer()) return;
-      const rect = element.getBoundingClientRect();
-      target.x = (event.clientX - rect.left) / rect.width - 0.5;
-      target.y = (event.clientY - rect.top) / rect.height - 0.5;
-      if (options.onMove) options.onMove(target.x + 0.5, target.y + 0.5);
-      start();
-    });
-
-    element.addEventListener("pointerleave", function () {
-      target.x = 0;
-      target.y = 0;
-      if (options.onLeave) options.onLeave();
-      start();
-    });
-  }
-
-  /* Hero aurora and code window lean toward the pointer. */
-  const hero = document.querySelector(".hero");
-  if (hero) {
-    smoothPointer(hero, {
-      ease: 0.09,
-      apply(x, y) {
-        hero.style.setProperty("--mx", x.toFixed(4));
-        hero.style.setProperty("--my", y.toFixed(4));
-      },
-    });
-  }
-
-  /* Project cards tilt, and light up where the cursor is. */
-  document.querySelectorAll(".project-card").forEach(function (card) {
-    smoothPointer(card, {
-      ease: 0.16,
-      apply(x, y) {
-        card.style.setProperty("--ry", `${(x * 18).toFixed(2)}deg`);
-        card.style.setProperty("--rx", `${(-y * 18).toFixed(2)}deg`);
-      },
-      onMove(px, py) {
-        card.classList.add("is-tilting");
-        card.style.setProperty("--px", `${(px * 100).toFixed(1)}%`);
-        card.style.setProperty("--py", `${(py * 100).toFixed(1)}%`);
-      },
-      onLeave() {
-        card.classList.remove("is-tilting");
-      },
-    });
-  });
-
-  /* Buttons drift a few pixels toward the cursor. */
-  document.querySelectorAll(".btn").forEach(function (button) {
-    smoothPointer(button, {
-      ease: 0.2,
-      apply(x, y) {
-        button.style.setProperty("--pull-x", (x * 12).toFixed(2));
-        button.style.setProperty("--pull-y", (y * 10).toFixed(2));
-      },
-    });
-  });
-
   /* ---------- Eased anchor scrolling ---------- */
   const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -370,23 +276,6 @@
     destination.setAttribute("tabindex", "-1");
     destination.focus({ preventScroll: true });
     history.replaceState(null, "", id);
-  });
-
-  /* ---------- Click ripple ---------- */
-  document.addEventListener("pointerdown", function (event) {
-    if (!motionOn()) return;
-    const control = event.target.closest(".btn, .filter, .back-to-top");
-    if (!control) return;
-
-    const rect = control.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height);
-    const ripple = document.createElement("span");
-    ripple.className = "ripple";
-    ripple.style.width = ripple.style.height = `${size}px`;
-    ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
-    ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
-    control.appendChild(ripple);
-    ripple.addEventListener("animationend", () => ripple.remove());
   });
 
   /* ---------- Nav hides going down, returns going up ---------- */
@@ -513,6 +402,9 @@
       { rootMargin: "-20% 0px -70% 0px" }
     );
     watched.forEach(function (section) { spy.observe(section); });
+    // The town has no nav link; reaching it clears the highlight.
+    const town = document.getElementById("hero");
+    if (town) spy.observe(town);
   }
 
   /* ---------- Count-up stats ---------- */
