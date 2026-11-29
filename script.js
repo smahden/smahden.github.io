@@ -513,6 +513,9 @@
       { rootMargin: "-20% 0px -70% 0px" }
     );
     watched.forEach(function (section) { spy.observe(section); });
+    // The town has no nav link; reaching it clears the highlight.
+    const town = document.getElementById("hero");
+    if (town) spy.observe(town);
   }
 
   /* ---------- Count-up stats ---------- */
