@@ -9,13 +9,12 @@ A fast, responsive, accessible portfolio site built with **plain HTML, CSS, and 
 - 🏘 **Mahden Town**: the hero is a walkable pixel-art town drawn on a canvas with no assets or libraries. Walk with WASD or the arrow keys, click or tap to walk somewhere, or drag the touch joystick. Each building (About, the six skill areas, Projects, Experience, Certifications, Contact) opens its content in a pop-up cloned from the sections below. It shows day in the light theme and night with glowing lamps in the dark theme, and has ambient life (fountain, villagers, a cat, butterflies, fireflies). It is responsive from 320px phones to ultrawide screens.
 - 🗂 Portfolio covering five disciplines — ML & AI, software engineering, front end, back end, and cybersecurity — filterable in place and deep-linkable (`?focus=security`)
 - 🖼 Every project card carries a real screenshot of the project running
-- 🕹 Pixel-art theme that matches the town: wooden signboard section titles, notched pixel panels with hard shadows, a HUD stats bar, a quest-log timeline, and Pixelify Sans and Nunito type
-- 🌗 Day (light) and night (dark) themes with system-preference detection and persistence
+- 🌗 Dark/light theme with system-preference detection and persistence
 - 📱 Fully responsive (mobile menu, fluid type, grid layouts)
 - ♿ Accessible: semantic HTML, skip link, keyboard navigation, reduced-motion support
 - ⚡ Zero dependencies — loads instantly, easy to maintain
 - 🔎 SEO ready: descriptive title and meta description, canonical URL, Open Graph and Twitter cards with a generated 1200x630 share image, JSON-LD structured data (Person, WebSite, ProfilePage, and an ItemList of projects), `sitemap.xml`, and `robots.txt`
-- ✨ Interactive: scroll progress bar, animated hero backdrop, count-up stats, staggered scroll reveals, nav scrollspy, and a back-to-top control, all disabled under `prefers-reduced-motion`
+- ✨ Interactive: scroll progress bar, animated hero backdrop, count-up stats, staggered scroll reveals, nav scrollspy, pointer-tracked card tilt, and a back-to-top control, all disabled under `prefers-reduced-motion`
 - 🚀 CI/CD: every project's test suite runs on push, and the site auto-deploys to GitHub Pages
 
 ## Project structure
