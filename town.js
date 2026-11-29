@@ -1160,19 +1160,35 @@
     const toS = (wx, wy) => [(wx - camX) * zoom, (wy - camY) * zoom];
     const fs = Math.max(11, Math.min(15, zoom * 4.4));
     g.textAlign = "center"; g.textBaseline = "middle";
+    // Labels: place the unpinned ones first, then pin edge labels on screen
+    // and slide them down past any label they would cover.
+    g.font = `700 ${fs}px Inter, system-ui, sans-serif`;
+    const labels = [];
     places.forEach((b) => {
-      const [sx, sy] = toS(b.px + b.pw / 2, b.style === "board" ? b.py - 22 : b.py + 2);
-      if (sx < -120 || sx > cw + 120 || sy < -40 || sy > ch + 40) return;
+      const [x0, y0] = toS(b.px + b.pw / 2, b.style === "board" ? b.py - 22 : b.py + 2);
+      const left = (b.px - camX) * zoom, right = (b.px + b.pw - camX) * zoom;
+      if (right < 0 || left > cw || y0 < -40 || y0 > ch + 40) return;   // building off screen
       const sc = Math.max(0.6, b.signScale);
-      g.save(); g.translate(sx, sy); g.scale(sc, sc);
-      g.font = `700 ${fs}px Inter, system-ui, sans-serif`;
-      const label = `${b.icon} ${b.short}`;
-      const tw = g.measureText(label).width + fs * 1.1, th = fs * 1.75;
-      g.fillStyle = "rgba(59,47,74,.35)"; roundRect(g, -tw / 2 + 1.5, -th / 2 + 2.5, tw, th, th / 2); g.fill();
-      g.fillStyle = b.near > 0.5 ? "#fff3b0" : "#fffaf0";
-      roundRect(g, -tw / 2, -th / 2, tw, th, th / 2); g.fill();
+      const text = `${b.icon} ${b.short}`;
+      const tw = g.measureText(text).width + fs * 1.1, th = fs * 1.75;
+      const half = (tw / 2) * sc + 6, halfH = (th / 2) * sc + 4;
+      const sx = Math.max(half, Math.min(cw - half, x0));
+      const sy = Math.max(halfH, Math.min(ch - halfH, y0));
+      labels.push({ b, text, tw, th, sc, sx, sy, w: tw * sc, h: th * sc, pinned: Math.abs(sx - x0) > 0.5 });
+    });
+    labels.sort((p, q) => (q.b.near > 0.5) - (p.b.near > 0.5) || p.pinned - q.pinned);
+    const placed = [];
+    const hits = (l) => placed.some((o) => Math.abs(o.sx - l.sx) < (o.w + l.w) / 2 + 4 && Math.abs(o.sy - l.sy) < (o.h + l.h) / 2 + 3);
+    labels.forEach((l) => {
+      for (let tries = 0; tries < 4 && hits(l); tries++) l.sy += l.h + 6;
+      if (hits(l) || l.sy > ch - l.h / 2) return;   // no room: skip rather than overlap
+      placed.push(l);
+      g.save(); g.translate(l.sx, l.sy); g.scale(l.sc, l.sc);
+      g.fillStyle = "rgba(59,47,74,.35)"; roundRect(g, -l.tw / 2 + 1.5, -l.th / 2 + 2.5, l.tw, l.th, l.th / 2); g.fill();
+      g.fillStyle = l.b.near > 0.5 ? "#fff3b0" : "#fffaf0";
+      roundRect(g, -l.tw / 2, -l.th / 2, l.tw, l.th, l.th / 2); g.fill();
       g.strokeStyle = OUT; g.lineWidth = 1.5; g.stroke();
-      g.fillStyle = OUT; g.fillText(label, 0, 1);
+      g.fillStyle = OUT; g.fillText(l.text, 0, 1);
       g.restore();
     });
     npcs.forEach((n) => {
