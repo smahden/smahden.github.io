@@ -28,8 +28,6 @@ Full-stack software engineer and Computer Science graduate who designs, builds, 
 ## Experience
 
 ### Software Engineer / IT Support Intern — ToonCity
-**May 2024 – July 2024**
-
 - Developed an internal employee-management web application using PHP, Sass, and MySQL to centralize records and streamline operations.
 - Implemented RESTful CRUD operations with server-side validation and form handling for employee records.
 - Designed and optimized relational database schemas, queries, and table relationships for efficient, reliable data retrieval.
@@ -40,15 +38,13 @@ Full-stack software engineer and Computer Science graduate who designs, builds, 
 ## Projects
 
 ### IDA — Adaptive Grade 4 Mathematics Software (Thesis, Team Lead)
-Led the thesis team through design, development, and deployment of a full-stack adaptive learning platform teaching Order of Operations (PEMDAS): assesses each student's performance and uses content-based filtering to generate personalized learning paths. **Validated with 41 Grade 4 students, achieving a 20% improvement in average test scores (Wilcoxon signed-rank, p < 0.05).** Designed in Figma; deployed as a live web app. *React (Vite), Sass, PHP, MySQL.*
+Led the thesis team through design, development, and deployment of a full-stack adaptive learning platform teaching Order of Operations (PEMDAS): assesses each student's performance and uses content-based filtering to generate personalized learning paths. Validated with 41 Grade 4 students, achieving a 20% improvement in average test scores (Wilcoxon signed-rank, p < 0.05). Designed in Figma; deployed as a live web app. *React (Vite), Sass, PHP, MySQL.*
 
 ---
 
 ## Education
 
 ### B.S. in Computer Science
-- Relevant coursework: Data Structures, Automata Theory, Artificial Intelligence, Data Analytics, Software Engineering.
-- Thesis: IDA — full-stack adaptive learning platform using content-based filtering.
 
 ---
 
