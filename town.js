@@ -1165,7 +1165,7 @@
       if (sx < -120 || sx > cw + 120 || sy < -40 || sy > ch + 40) return;
       const sc = Math.max(0.6, b.signScale);
       g.save(); g.translate(sx, sy); g.scale(sc, sc);
-      g.font = `600 ${fs * 1.08}px "Pixelify Sans", system-ui, sans-serif`;
+      g.font = `700 ${fs}px Inter, system-ui, sans-serif`;
       const label = `${b.icon} ${b.short}`;
       const tw = g.measureText(label).width + fs * 1.1, th = fs * 1.75;
       g.fillStyle = "rgba(59,47,74,.35)"; roundRect(g, -tw / 2 + 1.5, -th / 2 + 2.5, tw, th, th / 2); g.fill();
@@ -1179,7 +1179,7 @@
       if (n.bubble < 0.02) return;
       const [sx, sy] = toS(n.x, n.y - (n.kind === "cat" ? 14 : 22));
       g.save();
-      g.font = `700 ${fs * 0.95}px Nunito, system-ui, sans-serif`;
+      g.font = `600 ${fs * 0.95}px Inter, system-ui, sans-serif`;
       const maxW = Math.min(220, cw * 0.6);
       const lines = wrap(g, n.line, maxW);
       const lh = fs * 1.3;
