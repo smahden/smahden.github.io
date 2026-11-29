@@ -44,7 +44,7 @@ Led the thesis team through design, development, and deployment of a full-stack 
 
 ## Education
 
-### B.S. in Computer Science
+### B.S. in Computer Science — University of the East
 
 ---
 
