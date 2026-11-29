@@ -197,6 +197,11 @@
   );
   revealTargets.forEach(function (el) { el.classList.add("reveal"); });
 
+  // Chips pop in one after another; each one needs to know its place.
+  document.querySelectorAll(".chips").forEach(function (list) {
+    [...list.children].forEach(function (chip, i) { chip.style.setProperty("--i", Math.min(i, 12)); });
+  });
+
   // Direction variants, so sections do not all enter the same way.
   document.querySelectorAll(".about-text").forEach((el) => el.classList.add("reveal-left"));
   document.querySelectorAll(".about-facts").forEach((el) => el.classList.add("reveal-right"));
