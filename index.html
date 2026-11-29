@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 
   <script>
     // Runs before first paint so the page never flashes the wrong mode.
@@ -313,28 +313,22 @@
   </header>
 
   <main id="main">
-    <!-- ============ HERO ============ -->
-    <section class="hero" id="hero">
-      <div class="hero-bg" aria-hidden="true">
-        <span class="orb orb-1"></span>
-        <span class="orb orb-2"></span>
-        <span class="orb orb-3"></span>
-      </div>
-      <div class="container hero-grid">
-        <div class="hero-copy">
+    <!-- ============ HERO: MAHDEN TOWN ============ -->
+    <section class="town" id="hero" aria-label="Mahden Town, an interactive map of this portfolio">
+      <div class="town-hud" id="town-hud">
+        <button class="town-hud-toggle" id="town-hud-toggle" type="button" aria-expanded="true" aria-controls="town-hud-body" aria-label="Hide intro card">
+          <span aria-hidden="true">ℹ️</span>
+        </button>
+        <div class="town-hud-body" id="town-hud-body">
           <p class="eyebrow">Kansas City, Missouri</p>
           <h1>Mahden Saleh.</h1>
-          <h2 class="hero-sub">I build software that <span class="accent" id="typed">ships.</span><span class="cursor" aria-hidden="true">|</span></h2>
-          <p class="hero-lede">
-            I'm a full-stack software engineer who designs, builds, and ships
-            responsive web applications end-to-end, from database schema to the user
-            interface. I've delivered an adaptive learning platform powered by
-            content-based filtering, and I'm looking for front-end, back-end,
-            full-stack, or AI-focused engineering roles.
+          <p class="town-pitch">
+            Full-stack software engineer. Welcome to my town: walk around and step
+            into any building to see my skills, projects, and experience.
           </p>
-          <div class="hero-cta">
-            <a class="btn btn-primary" href="#projects">View my work</a>
-            <a class="btn btn-ghost" href="cv.pdf" download>Download résumé</a>
+          <div class="town-cta">
+            <a class="btn btn-primary" href="cv.pdf" download>Download résumé</a>
+            <a class="btn btn-ghost" href="#about">Classic view ↓</a>
           </div>
           <ul class="hero-social" aria-label="Social links">
             <li><a href="https://github.com/smahden" target="_blank" rel="noopener" aria-label="GitHub">
@@ -348,22 +342,37 @@
             </a></li>
           </ul>
         </div>
-        <div class="hero-card" aria-hidden="true">
-          <div class="code-window">
-            <div class="code-titlebar"><span></span><span></span><span></span><em>engineer.js</em></div>
-<pre><code><span class="tok-kw">const</span> <span class="tok-var">mahden</span> = {
-  <span class="tok-prop">role</span>: <span class="tok-str">'Software Engineer'</span>,
-  <span class="tok-prop">focus</span>: [<span class="tok-str">'Web'</span>, <span class="tok-str">'APIs'</span>, <span class="tok-str">'Cloud'</span>],
-  <span class="tok-prop">values</span>: [<span class="tok-str">'clean code'</span>, <span class="tok-str">'testing'</span>],
-  <span class="tok-prop">learning</span>: <span class="tok-str">'always'</span>,
-  <span class="tok-fn">hireable</span>() {
-    <span class="tok-kw">return</span> <span class="tok-bool">true</span>;
-  }
-};</code></pre>
-          </div>
-        </div>
       </div>
+
+      <div class="town-stage" id="town-stage">
+        <canvas id="town-canvas" tabindex="0" role="application"
+          aria-label="Mahden Town. Use W A S D or the arrow keys to walk, E to enter a building, or click and tap to walk somewhere. The building list below the map opens each building directly."></canvas>
+        <div class="town-joystick" id="town-joystick" aria-hidden="true"><span></span></div>
+        <div class="town-prompt" id="town-prompt" role="status" aria-live="polite">
+          <span class="town-prompt-text" id="town-prompt-text"></span>
+          <button type="button" class="town-prompt-btn" id="town-prompt-btn">Enter</button>
+        </div>
+        <p class="town-help" aria-hidden="true">
+          <span class="help-keys"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> walk · <kbd>E</kbd> enter · </span>click or tap to walk there
+        </p>
+      </div>
+
+      <nav class="town-travel" aria-label="Town buildings">
+        <span class="town-travel-label" aria-hidden="true">Fast travel</span>
+        <ul id="town-travel-list"></ul>
+      </nav>
     </section>
+
+    <dialog class="town-dialog" id="town-dialog" aria-labelledby="town-dialog-title">
+      <div class="town-dialog-frame">
+        <header class="town-dialog-head">
+          <span class="town-dialog-icon" id="town-dialog-icon" aria-hidden="true"></span>
+          <h2 id="town-dialog-title"></h2>
+          <button type="button" class="town-dialog-close" id="town-dialog-close" aria-label="Leave building">✕</button>
+        </header>
+        <div class="town-dialog-body" id="town-dialog-body"></div>
+      </div>
+    </dialog>
 
     <!-- ============ STATS ============ -->
     <section class="stats-band" aria-label="Portfolio at a glance">
@@ -927,6 +936,7 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
   </button>
 
-  <script src="script.js?v=6"></script>
+  <script src="script.js?v=7"></script>
+  <script src="town.js?v=1"></script>
 </body>
 </html>

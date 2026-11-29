@@ -6,6 +6,7 @@ A fast, responsive, accessible portfolio site built with **plain HTML, CSS, and 
 
 ## Features
 
+- 🏘 **Mahden Town**: the hero is a walkable pixel-art town drawn on a canvas with no assets or libraries. Walk with WASD or the arrow keys, click or tap to walk somewhere, or drag the touch joystick. Each building (About, the six skill areas, Projects, Experience, Certifications, Contact) opens its content in a pop-up cloned from the sections below. It shows day in the light theme and night with glowing lamps in the dark theme, and has ambient life (fountain, villagers, a cat, butterflies, fireflies). It is responsive from 320px phones to ultrawide screens.
 - 🗂 Portfolio covering five disciplines — ML & AI, software engineering, front end, back end, and cybersecurity — filterable in place and deep-linkable (`?focus=security`)
 - 🖼 Every project card carries a real screenshot of the project running
 - 🌗 Dark/light theme with system-preference detection and persistence
@@ -22,6 +23,7 @@ A fast, responsive, accessible portfolio site built with **plain HTML, CSS, and 
 ├── index.html                    # All page content (edit your info here)
 ├── styles.css                    # Theme, layout, responsive styles
 ├── script.js                     # Theme toggle, mobile menu, project filtering
+├── town.js                       # Mahden Town: the walkable canvas hero
 ├── cv.pdf                        # Downloadable résumé
 ├── resume/Mahden_Saleh_Resume.md # Editable résumé source
 ├── assets/covers/                # SVG covers for projects without a live UI
