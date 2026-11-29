@@ -1489,3 +1489,34 @@ h1, h2, h3, .logo, .stat-value { font-family: var(--font-display); letter-spacin
   .contact-actions .btn { flex: 1 1 auto; text-align: center; }
   .fact-card li { grid-template-columns: 5.5rem 1fr; }
 }
+
+/* ---------- The town keeps its original look ----------
+   The redesign above only applies below the town, so the town's intro
+   card, prompt, fast-travel bar and building pop-ups keep the original
+   navy/teal palette, Inter headings and button shape. */
+.town, .town-dialog {
+  --bg: #0a1020; --bg-alt: #0e1628; --card: #131d33; --border: #223052;
+  --text: #cdd6ec; --text-strong: #eef2fb; --muted: #8b98b8;
+  --accent: #4fd1c5; --accent-strong: #2cb5a8; --accent-soft: rgba(79, 209, 197, 0.12);
+  --on-accent: #04211d; --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 10px;
+}
+[data-theme="light"] .town, [data-theme="light"] .town-dialog {
+  --bg: #f7f9fd; --bg-alt: #eef2f9; --card: #ffffff; --border: #dbe3f0;
+  --text: #3a4560; --text-strong: #101a33; --muted: #64708c;
+  --accent: #0e9488; --accent-strong: #0b7a70; --accent-soft: rgba(14, 148, 136, 0.1);
+  --on-accent: #04211d; --shadow: 0 10px 30px -14px rgba(30, 50, 90, 0.25);
+}
+.town h1, .town h2, .town h3, .town-dialog h2, .town-dialog h3 { font-family: var(--font-sans); letter-spacing: -0.02em; }
+.town .town-hud h1 { font-weight: 800; }
+.town .btn { border-radius: 10px; padding: 0.6rem 1rem; }
+.town .btn-primary:hover { color: #eafffc; }
+.town .btn-ghost { border-color: var(--accent); color: var(--accent); }
+.town .town-hud .eyebrow { font-family: var(--font-mono); font-weight: 400; }
+.town-dialog .chips li {
+  font-family: var(--font-mono); font-size: 0.76rem; font-weight: 400;
+  background: var(--accent-soft); color: var(--accent); border: 0; padding: 0.28rem 0.7rem;
+}
+.town-dialog .skill-icon { background: none; border: 0; width: auto; height: auto; justify-content: start; color: var(--accent); }
