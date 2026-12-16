@@ -1,564 +1,209 @@
-/* Mahden Saleh — Portfolio interactions (dependency-free) */
-(function () {
-  "use strict";
+/* Mahden Town: the scroll tour. The town (town.js) is drawn on a canvas fixed behind the page; this file walks the
+   character to the building of the panel you are reading, runs the clock from 7:00 to 21:30, and drives each panel's
+   scroll-linked arrival and exit (the CSS reads --e and --x). No libraries. */
 
-  /* ---------- Theme toggle (persisted, respects system preference) ---------- */
-  const root = document.documentElement;
-  const themeToggle = document.getElementById("theme-toggle");
+/* ?focus=security, ml-ai, front-end, back-end or software-engineering: links from the old filter keep working.
+   That discipline's projects are hung first in the gallery. */
+{ let want = ''; try { want = new URLSearchParams(location.search).get('focus') || ''; } catch (e) {}
+  const gal = document.querySelector('.t-wall .gal');
+  if (want && gal) { const hit = [...gal.querySelectorAll('.card')].filter(c => c.dataset.cat.split(' ').includes(want));
+    hit.reverse().forEach(c => gal.prepend(c)); } }
 
-  const storedTheme = localStorage.getItem("theme");
-  if (storedTheme === "light" || (!storedTheme && window.matchMedia("(prefers-color-scheme: light)").matches)) {
-    root.setAttribute("data-theme", "light");
-  }
-
-  themeToggle.addEventListener("click", function () {
-    // Ease the colour change instead of snapping between palettes.
-    document.body.classList.add("theme-transition");
-    setTimeout(() => document.body.classList.remove("theme-transition"), 500);
-    const isLight = root.getAttribute("data-theme") === "light";
-    if (isLight) {
-      root.removeAttribute("data-theme");
-      localStorage.setItem("theme", "dark");
-    } else {
-      root.setAttribute("data-theme", "light");
-      localStorage.setItem("theme", "light");
-    }
-  });
-
-  /* ---------- Mobile menu ---------- */
-  const menuToggle = document.getElementById("menu-toggle");
-  const navLinks = document.querySelector(".nav-links");
-
-  menuToggle.addEventListener("click", function () {
-    const open = navLinks.classList.toggle("open");
-    menuToggle.setAttribute("aria-expanded", String(open));
-    menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-  });
-
-  navLinks.addEventListener("click", function (e) {
-    if (e.target.tagName === "A") {
-      navLinks.classList.remove("open");
-      menuToggle.setAttribute("aria-expanded", "false");
-    }
-  });
-
-  /* ---------- Typed rotating words in hero ---------- */
-  const typedEl = document.getElementById("typed");
-  const words = ["ships.", "scales.", "lasts.", "people love."];
-  // Live setting: the toggle can flip it at any time, so read it per call
-  // rather than capturing a boolean at load.
-  const motionOn = () => root.getAttribute("data-motion") !== "off";
-  const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-  let typing = false;
-
-  function startTyping() {
-    if (!typedEl || typing) return;
-    typing = true;
-    let wordIndex = 0;
-    let charIndex = words[0].length;
-    let deleting = true;
-
-    function tick() {
-      if (!motionOn()) {
-        // Settle on a whole word instead of freezing mid-deletion.
-        typedEl.textContent = words[wordIndex];
-        typing = false;
-        return;
-      }
-      const word = words[wordIndex];
-      if (deleting) {
-        charIndex--;
-        typedEl.textContent = word.slice(0, charIndex);
-        if (charIndex === 0) {
-          deleting = false;
-          wordIndex = (wordIndex + 1) % words.length;
-        }
-        setTimeout(tick, 45);
-      } else {
-        charIndex++;
-        typedEl.textContent = words[wordIndex].slice(0, charIndex);
-        if (charIndex === words[wordIndex].length) {
-          deleting = true;
-          setTimeout(tick, 2200);
-          return;
-        }
-        setTimeout(tick, 85);
-      }
-    }
-    setTimeout(tick, 2200);
-  }
-
-  if (motionOn()) startTyping();
-
-  /* ---------- Motion toggle ---------- */
-  const motionToggle = document.getElementById("motion-toggle");
-
-  if (motionToggle) {
-    motionToggle.setAttribute("aria-pressed", String(motionOn()));
-    motionToggle.addEventListener("click", function () {
-      const next = motionOn() ? "off" : "on";
-      root.setAttribute("data-motion", next);
-      motionToggle.setAttribute("aria-pressed", String(next === "on"));
-      try {
-        localStorage.setItem("motion", next);
-      } catch {
-        /* storage blocked; the choice still applies to this page view */
-      }
-      if (next === "on") startTyping();
+/* reduced motion: the tour respects the device's setting, and the first panel says so with a way to see the animations
+   anyway. The choice is kept in this browser and read by the script in the page head. */
+{ const note = document.getElementById('motion-note');
+  if (note && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const on = document.documentElement.classList.contains('sc');
+    note.innerHTML = on ? 'Animations are on, although your device asks for less motion. <button type="button">Turn them off</button>'
+      : 'Animations are off because your device asks for less motion. <button type="button">Play them anyway</button>';
+    note.hidden = false;
+    note.querySelector('button').addEventListener('click', () => {
+      try { on ? localStorage.removeItem('tour-motion') : localStorage.setItem('tour-motion', 'on'); location.reload(); }
+      catch (e) { note.textContent = 'This browser does not let the page save that choice.'; }
     });
-  }
+  } }
 
-  /* ---------- Project filtering by discipline ---------- */
-  const filterBar = document.getElementById("project-filters");
+{
+const ctl = window.__townCtl;
+const chs = [...document.querySelectorAll('.ch')];
+const timeEl = document.getElementById('time'), phaseEl = document.getElementById('phase');
+const btnX = document.getElementById('explore'), btnX2 = document.getElementById('explore2');
+const canvas = document.getElementById('town-canvas');
+const root = document.documentElement;
+const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const glowAt = h => {
+  const stops = [[7, [255, 209, 102]], [13, [255, 214, 120]], [17, [255, 168, 76]], [18.8, [255, 122, 54]], [20.5, [255, 233, 166]]];
+  for (let i = 0; i < stops.length - 1; i++) if (h <= stops[i + 1][0]) return mix(stops[i][1], stops[i + 1][1], ss(stops[i][0], stops[i + 1][0], h));
+  return stops[stops.length - 1][1];
+};
+const phaseOf = h => h < 11 ? 'Morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : h < 19.6 ? 'Golden hour' : h < 21 ? 'Evening' : 'Night';
+let active = null, ticking = false;
 
-  if (filterBar) {
-    const cards = [...document.querySelectorAll("#projects-grid .project-card")];
-    const buttons = [...filterBar.querySelectorAll(".filter")];
-    const status = document.getElementById("filter-status");
+function frame() {
+  ticking = false;
+  const mid = scrollY + innerHeight / 2;
+  const cs = chs.map(c => ({ el: c, y: c.offsetTop + c.offsetHeight / 2, h: +c.dataset.hour, place: c.dataset.place }));
+  let h = cs[0].h;
+  if (mid >= cs[cs.length - 1].y) h = cs[cs.length - 1].h;
+  else for (let i = 0; i < cs.length - 1; i++) if (mid >= cs[i].y && mid < cs[i + 1].y) { h = cs[i].h + (cs[i + 1].h - cs[i].h) * (mid - cs[i].y) / (cs[i + 1].y - cs[i].y); break; }
+  const near = cs.reduce((a, b) => Math.abs(b.y - mid) < Math.abs(a.y - mid) ? b : a);
+  if (near.place !== active && !document.body.classList.contains('explore')) { active = near.place; ctl.walkToPlace && ctl.walkToPlace(active); }
+  const narrow = innerWidth <= 760;
+  ctl.shiftX = narrow ? 0 : near.el.classList.contains('l') ? 0.2 : near.el.classList.contains('r') ? -0.2 : 0;
+  ctl.shiftY = narrow && !near.el.classList.contains('intro') ? 0.22 : 0;
+  ctl.night = ss(19.3, 21, h);
+  ctl.sunset = ss(16.2, 18.6, h) * (1 - ss(19.2, 21, h));
+  const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+  timeEl.textContent = String(hh).padStart(2, '0') + ':' + String(mm - mm % 5).padStart(2, '0');
+  phaseEl.textContent = phaseOf(h);
+  root.style.setProperty('--sun', 'rgb(' + glowAt(h).join(',') + ')');
+  document.body.classList.toggle('is-night', h >= 20);
+}
+addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
+addEventListener('resize', frame);
 
-    // A card can belong to more than one discipline (TaskFlow is both software
-    // engineering and back end), so categories are space-separated.
-    const categoriesOf = (card) => (card.dataset.category || "").split(/\s+/);
+// panels rise in as their chapter arrives
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches && !window.__motionForced;
 
-    // Count from the DOM rather than hardcoding numbers that can drift.
-    buttons.forEach((button) => {
-      const filter = button.dataset.filter;
-      // Capture the label before the count badge becomes part of textContent.
-      button.dataset.label = button.textContent.trim();
-      const count =
-        filter === "all"
-          ? cards.length
-          : cards.filter((card) => categoriesOf(card).includes(filter)).length;
-      const badge = document.createElement("span");
-      badge.className = "count";
-      badge.textContent = ` ${count}`;
-      button.appendChild(badge);
-    });
+// free explore mode
+const toChapter = { about: 'about', ai: 'thesis', languages: 'skills', frontend: 'skills', backend: 'skills', databases: 'skills', cloud: 'skills', projects: 'projects', experience: 'experience', certs: 'certifications', contact: 'contact', board: 'intro' };
+function setExplore(on) {
+  document.body.classList.toggle('explore', on);
+  ctl.explore = on;
+  btnX.setAttribute('aria-pressed', String(on));
+  btnX.textContent = on ? 'Back to the tour' : 'Explore freely';
+  if (on) canvas.focus({ preventScroll: true }); else { active = null; frame(); }
+}
+btnX.addEventListener('click', () => setExplore(!ctl.explore));
+btnX2.addEventListener('click', () => setExplore(true));
+addEventListener('keydown', e => { if (e.key === 'Escape' && ctl.explore) setExplore(false); });
+ctl.onOpen = id => {
+  if (!ctl.explore) return;
+  setExplore(false);
+  const el = document.getElementById(toChapter[id] || 'intro');
+  active = el.dataset.place;
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+};
+frame();
+}
 
-    // `fromUser` guards the URL rewrite: on first load the address bar must
-    // stay clean so visitors (and anyone reloading a shared link) land on the
-    // top of the page rather than being jumped down to the Projects section.
-    function applyFilter(filter, fromUser = false) {
-      let shown = 0;
-      cards.forEach((card) => {
-        const match = filter === "all" || categoriesOf(card).includes(filter);
-        card.classList.toggle("is-hidden", !match);
-        if (match) {
-          if (fromUser && motionOn()) {
-            // Restart the entrance animation, staggered by position.
-            card.classList.remove("is-entering");
-            void card.offsetWidth; // reflow, so the animation replays
-            card.style.animationDelay = `${Math.min(shown, 8) * 45}ms`;
-            card.classList.add("is-entering");
-          }
-          shown++;
-        }
-      });
-      buttons.forEach((button) => {
-        button.setAttribute("aria-pressed", String(button.dataset.filter === filter));
-      });
-      const label =
-        filter === "all"
-          ? `Showing all ${shown} projects`
-          : `Showing ${shown} ${shown === 1 ? "project" : "projects"} in ${
-              filterBar.querySelector(`[data-filter="${filter}"]`).dataset.label
-            }`;
-      status.textContent = label;
-
-      if (!fromUser) return;
-      const params = new URLSearchParams(window.location.search);
-      if (filter === "all") params.delete("focus");
-      else params.set("focus", filter);
-      const query = params.toString();
-      history.replaceState(null, "", `${window.location.pathname}${query ? "?" + query : ""}#projects`);
+/* scroll-scrubbed motion: see the CSS note. Each panel's --e and --x ease toward the scroll position (a fifth of the
+   way each frame), so wheel steps still look smooth */
+{
+const root = document.documentElement, clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const gal = document.querySelector('.t-wall .gal'), galNav = document.querySelector('.galnav');
+const wall = gal && gal.closest('.pw'), galSec = wall && wall.closest('.ch');
+/* gallery on screens too narrow for every frame: the section grows by the row's overflow, the panel stays on screen
+   (sticky) while you scroll through that extra length, and the scroll slides the frames to the left, so every project
+   comes past. Each frame is hung as it slides in. With reduced motion it stays a row you swipe or step through. */
+const H = { on: false, D: 0, T: 0, lead: 0, travel: 0, top: 0, p: -1 };
+const hsMeasure = () => {
+  if (!galSec) return;
+  if (H.head) H.head.forEach(e => { e.style.opacity = ''; }); H.a = -1;
+  galSec.classList.remove('hs'); galSec.style.minHeight = ''; wall.style.top = '';
+  H.D = gal.scrollWidth - gal.clientWidth;
+  H.on = root.classList.contains('sc') && H.D > 4;
+  if (!H.on) return;
+  galSec.classList.add('hs');
+  const vh = innerHeight, cs = getComputedStyle(galSec), h = wall.offsetHeight, pan = wall.querySelector('.panel');
+  // where the pinned panel sits: its heading clear of the top bar (12px from the top once the review strip has
+  // scrolled away), centred if the whole panel fits under the bar; if not, the frames and labels come first and the
+  // bottom shelf is what goes below the screen. If even the frames and labels cannot fit (a phone on its side),
+  // it stays the swipe row with arrow buttons.
+  const bar = document.querySelector('.bar'), barBot = bar ? 12 + Math.max(0, ...[...bar.children].map(e => e.offsetHeight)) + 4 : 0;
+  // layout offsets, which ignore the panel's scroll animation (it may be mid-rise while this runs)
+  const headTop = pan.offsetTop + pan.firstElementChild.offsetTop, galTop = pan.offsetTop + gal.offsetTop, galBot = galTop + gal.offsetHeight;
+  if (galBot - galTop > vh - 12 - barBot) { H.on = false; galSec.classList.remove('hs'); return; }
+  const Tmax = Math.max(8, barBot + 8 - headTop);
+  H.T = Tmax + h <= vh - 8 ? Tmax + (vh - 8 - Tmax - h) / 2 : Math.min(Tmax, vh - 8 - galBot);
+  // the heading fades as it slides under the top bar; on a short phone it cannot stay clear of the bar while pinned,
+  // so it goes all the way under, rather than sitting half-faded behind the clock
+  const h2 = pan.querySelector('h2'); H.head = [pan.querySelector('.where'), h2].filter(Boolean);
+  H.h2Top = pan.offsetTop + h2.offsetTop; H.barBot = barBot - 4;
+  if (H.T + H.h2Top < H.barBot) H.T = Math.min(H.T, H.barBot - 14 - H.h2Top);
+  H.T = Math.max(H.T, barBot + 4 - galTop);   // the frames never go under the bar
+  H.lead = vh * .12; H.travel = H.lead + H.D + vh * .25;
+  galSec.style.minHeight = (parseFloat(cs.paddingTop) + h + H.travel + parseFloat(cs.paddingBottom)) + 'px';
+  wall.style.top = H.T + 'px';
+  H.top = galSec.getBoundingClientRect().top + scrollY + parseFloat(cs.paddingTop);   // the panel's unstuck page position
+};
+if (root.classList.contains('sc')) {
+  const main = document.querySelector('main');
+  const P = [...document.querySelectorAll('main .pw')].map(el => ({ el, board: el.classList.contains('t-board'), wall: el === wall, e: -1, x: -1,
+    pieces: [...el.querySelectorAll('[data-k]')].map(p => { const [a, b] = p.dataset.k.split(' ').map(Number);
+      const card = p.closest('.card'), w = !card ? null : p.classList.contains('shot') ? [0, .55] : p.classList.contains('t') ? [.3, .8] : [.7, 1];
+      return { p, a, b, c: -1, card, w }; }) }));
+  const WO = P.find(o => o.wall);
+  const measure = () => { hsMeasure(); const mt = main.getBoundingClientRect().top + scrollY;
+    P.forEach(o => { o.top = o.wall && H.on ? H.top : mt + o.el.offsetTop; o.h = o.el.offsetHeight; }); };
+  const viewTop = o => { const t = o.top - scrollY; if (!o.wall || !H.on) return t; return t > H.T ? t : t > H.T - H.travel ? H.T : t + H.travel; };
+  const goal = o => {
+    const vh = innerHeight, top = viewTop(o), bot = top + o.h;
+    // the town board is already on screen: its first fifth of a screen of scrolling pushes the pin in
+    const e = o.board ? clamp(scrollY / (vh * .22)) : clamp((vh - top) / (vh * .55));
+    return [e, clamp((vh * .55 - bot) / (vh * .5))];
+  };
+  const cardSeen = card => clamp((gal.clientWidth - (card.offsetLeft - gal.offsetLeft - gal.scrollLeft)) / (card.offsetWidth * .9));
+  const setPieces = o => {
+    const seen = new Map();
+    for (const q of o.pieces) {
+      let c = clamp((o.e - q.a) / (q.b - q.a));
+      if (H.on && q.card) { if (!seen.has(q.card)) seen.set(q.card, cardSeen(q.card)); c = Math.min(c, clamp((seen.get(q.card) - q.w[0]) / (q.w[1] - q.w[0]))); }
+      if (c === q.c) continue;
+      q.c = c; q.p.style.setProperty('--c', c.toFixed(4)); q.p.classList.toggle('on', c >= 1); q.p.classList.toggle('idle', c <= 0);
     }
-
-    filterBar.addEventListener("click", (event) => {
-      const button = event.target.closest(".filter");
-      if (button) applyFilter(button.dataset.filter, true);
-    });
-
-    // Deep link: ?focus=security opens the site pre-filtered, which makes it
-    // easy to send a recruiter straight to the relevant work.
-    const requested = new URLSearchParams(window.location.search).get("focus");
-    const valid = buttons.some((button) => button.dataset.filter === requested);
-    applyFilter(valid ? requested : "all");
-  }
-
-  /* ---------- Reveal sections on scroll ---------- */
-  // Every element listed here is both hidden and observed. Anything given the
-  // `reveal` class without being observed would stay invisible forever, so the
-  // two must come from the same list.
-  const revealTargets = document.querySelectorAll(
-    ".section-title, .about-text, .about-facts, .skill-card, .project-card," +
-    " .timeline-item, .cert-card, .contact-lede, .projects-intro, .filters," +
-    " .projects-more, .contact .hero-cta, .contact .btn-lg"
-  );
-  revealTargets.forEach(function (el) { el.classList.add("reveal"); });
-
-  // Chips pop in one after another; each one needs to know its place.
-  document.querySelectorAll(".chips").forEach(function (list) {
-    [...list.children].forEach(function (chip, i) { chip.style.setProperty("--i", Math.min(i, 12)); });
-  });
-
-  // Direction variants, so sections do not all enter the same way.
-  document.querySelectorAll(".about-text").forEach((el) => el.classList.add("reveal-left"));
-  document.querySelectorAll(".about-facts").forEach((el) => el.classList.add("reveal-right"));
-  document.querySelectorAll(".project-card, .cert-card").forEach((el) => el.classList.add("reveal-scale"));
-
-  const observer = new IntersectionObserver(
-    function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          // Stagger items that share a row so a grid fades in as a wave
-          // rather than all at once.
-          const siblings = [...entry.target.parentElement.children].filter((el) =>
-            el.classList.contains("reveal")
-          );
-          const index = Math.max(0, siblings.indexOf(entry.target));
-          entry.target.style.setProperty("--reveal-delay", `${Math.min(index, 6) * 70}ms`);
-          entry.target.classList.add("visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.12 }
-  );
-  revealTargets.forEach(function (el) { observer.observe(el); });
-
-  // Safety net. An IntersectionObserver only fires for elements that actually
-  // pass through the viewport, so jumping straight to a section (an anchor
-  // click, a restored scroll position, a deep link) can leave the elements it
-  // skipped over stuck at opacity 0. This sweep reveals anything at or above
-  // the fold that the observer never saw.
-  let pending = [...revealTargets];
-
-  function revealSkipped() {
-    if (!pending.length) return;
-    pending = pending.filter(function (el) {
-      if (el.classList.contains("visible")) return false;
-      if (el.getBoundingClientRect().top > window.innerHeight) return true;
-      el.classList.add("visible");
-      observer.unobserve(el);
-      return false;
-    });
-  }
-
-  /* ---------- Frame-smoothed pointer motion ----------
-     Pointer events fire faster than the screen refreshes, and writing the raw
-     value each time makes the movement twitch. Each effect stores a target and
-     one animation loop eases the rendered value toward it, so motion glides.  */
-
-  const lerp = (from, to, amount) => from + (to - from) * amount;
-
-  function smoothPointer(element, options) {
-    const target = { x: 0, y: 0 };
-    const current = { x: 0, y: 0 };
-    const apply = options.apply;
-    const ease = options.ease || 0.12;
-    let running = false;
-
-    function frame() {
-      current.x = lerp(current.x, target.x, ease);
-      current.y = lerp(current.y, target.y, ease);
-      apply(current.x, current.y);
-
-      // Stop the loop once it has effectively settled, to save battery.
-      if (Math.abs(current.x - target.x) > 0.0005 || Math.abs(current.y - target.y) > 0.0005) {
-        requestAnimationFrame(frame);
-      } else {
-        apply(target.x, target.y);
-        running = false;
-      }
+  };
+  let raf = 0;
+  const tick = () => {
+    raf = 0;
+    if (document.body.classList.contains('explore')) return;
+    let moving = false;
+    if (H.on) {
+      const gp = clamp((H.T - (H.top - scrollY) - H.lead) / H.D);
+      let p = H.p < 0 ? gp : H.p + (gp - H.p) * .2;
+      if (Math.abs(gp - p) < .001) p = gp; else moving = true;
+      if (p !== H.p) { H.p = p; gal.scrollLeft = p * H.D; }
     }
-
-    function start() {
-      if (running) return;
-      running = true;
-      requestAnimationFrame(frame);
+    for (const o of P) {
+      const [ge, gx] = goal(o);
+      let e = o.e < 0 ? ge : o.e + (ge - o.e) * .2, x = o.x < 0 ? gx : o.x + (gx - o.x) * .2;
+      if (Math.abs(ge - e) < .002) e = ge; else moving = true;
+      if (Math.abs(gx - x) < .002) x = gx; else moving = true;
+      if (e !== o.e) { o.e = e; o.el.style.setProperty('--e', e.toFixed(4)); setPieces(o); }
+      else if (o.wall && H.on) setPieces(o);
+      if (x !== o.x) { o.x = x; o.el.style.setProperty('--x', x.toFixed(4)); }
     }
-
-    element.addEventListener("pointermove", function (event) {
-      if (!motionOn() || !finePointer()) return;
-      const rect = element.getBoundingClientRect();
-      target.x = (event.clientX - rect.left) / rect.width - 0.5;
-      target.y = (event.clientY - rect.top) / rect.height - 0.5;
-      if (options.onMove) options.onMove(target.x + 0.5, target.y + 0.5);
-      start();
-    });
-
-    element.addEventListener("pointerleave", function () {
-      target.x = 0;
-      target.y = 0;
-      if (options.onLeave) options.onLeave();
-      start();
-    });
-  }
-
-  /* Hero aurora and code window lean toward the pointer. */
-  const hero = document.querySelector(".hero");
-  if (hero) {
-    smoothPointer(hero, {
-      ease: 0.09,
-      apply(x, y) {
-        hero.style.setProperty("--mx", x.toFixed(4));
-        hero.style.setProperty("--my", y.toFixed(4));
-      },
-    });
-  }
-
-  /* Project cards tilt, and light up where the cursor is. */
-  document.querySelectorAll(".project-card").forEach(function (card) {
-    smoothPointer(card, {
-      ease: 0.16,
-      apply(x, y) {
-        card.style.setProperty("--ry", `${(x * 18).toFixed(2)}deg`);
-        card.style.setProperty("--rx", `${(-y * 18).toFixed(2)}deg`);
-      },
-      onMove(px, py) {
-        card.classList.add("is-tilting");
-        card.style.setProperty("--px", `${(px * 100).toFixed(1)}%`);
-        card.style.setProperty("--py", `${(py * 100).toFixed(1)}%`);
-      },
-      onLeave() {
-        card.classList.remove("is-tilting");
-      },
-    });
-  });
-
-  /* Buttons drift a few pixels toward the cursor. */
-  document.querySelectorAll(".btn").forEach(function (button) {
-    smoothPointer(button, {
-      ease: 0.2,
-      apply(x, y) {
-        button.style.setProperty("--pull-x", (x * 12).toFixed(2));
-        button.style.setProperty("--pull-y", (y * 10).toFixed(2));
-      },
-    });
-  });
-
-  /* ---------- Eased anchor scrolling ---------- */
-  const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-  function scrollToY(destination, duration) {
-    const startY = window.scrollY;
-    const distance = destination - startY;
-    if (Math.abs(distance) < 2) return;
-    const startTime = performance.now();
-
-    (function step(now) {
-      const t = Math.min(1, (now - startTime) / duration);
-      // `instant` keeps the browser from also animating each step.
-      window.scrollTo({ top: startY + distance * easeInOutCubic(t), behavior: "instant" });
-      if (t < 1) requestAnimationFrame(step);
-    })(startTime);
-  }
-
-  document.addEventListener("click", function (event) {
-    const link = event.target.closest('a[href^="#"]');
-    if (!link || link.classList.contains("skip-link")) return;
-
-    const id = link.getAttribute("href");
-    if (id === "#" || id.length < 2) return;
-    const destination = document.querySelector(id);
-    if (!destination) return;
-
-    event.preventDefault();
-    const navHeight = document.querySelector(".nav").offsetHeight;
-    const top = destination.getBoundingClientRect().top + window.scrollY - navHeight - 14;
-
-    if (motionOn()) scrollToY(top, 750);
-    else window.scrollTo({ top, behavior: "instant" });
-
-    // Keep the keyboard in step with the eye.
-    destination.setAttribute("tabindex", "-1");
-    destination.focus({ preventScroll: true });
-    history.replaceState(null, "", id);
-  });
-
-  /* ---------- Click ripple ---------- */
-  document.addEventListener("pointerdown", function (event) {
-    if (!motionOn()) return;
-    const control = event.target.closest(".btn, .filter, .back-to-top");
-    if (!control) return;
-
-    const rect = control.getBoundingClientRect();
-    const size = Math.max(rect.width, rect.height);
-    const ripple = document.createElement("span");
-    ripple.className = "ripple";
-    ripple.style.width = ripple.style.height = `${size}px`;
-    ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
-    ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
-    control.appendChild(ripple);
-    ripple.addEventListener("animationend", () => ripple.remove());
-  });
-
-  /* ---------- Nav hides going down, returns going up ---------- */
-  const nav = document.querySelector(".nav");
-  let lastY = window.scrollY;
-
-  /* ---------- Timeline draws itself once in view ---------- */
-  const timeline = document.querySelector(".timeline");
-  if (timeline) {
-    new IntersectionObserver(
-      function (entries, self) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-drawn");
-          self.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.05 }
-    ).observe(timeline);
-  }
-
-  /* ---------- Scroll-driven chrome ---------- */
-  const progressBar = document.getElementById("scroll-progress-bar");
-  const backToTop = document.getElementById("back-to-top");
-  let ticking = false;
-
-  // The hero drifts up and dissolves as it leaves, so the first scroll gesture
-  // gets an immediate response. These write `translate` and `opacity` rather
-  // than `transform`, which the entrance animation and the pointer-lean effects
-  // already own, so the three compose instead of overwriting one another.
-  const heroCopyEl = document.querySelector(".hero-copy");
-  const heroCardEl = document.querySelector(".hero-card");
-
-  function heroParallax(y) {
-    if (!heroCopyEl && !heroCardEl) return;
-    if (!motionOn()) {
-      [heroCopyEl, heroCardEl].forEach(function (el) {
-        if (el) { el.style.translate = ""; el.style.opacity = ""; }
-      });
-      return;
-    }
-    const t = Math.min(1, Math.max(0, y / window.innerHeight));
-    const fade = t * t;
-    if (heroCopyEl) {
-      heroCopyEl.style.translate = "0 " + (t * 54).toFixed(1) + "px";
-      heroCopyEl.style.opacity = (1 - fade * 0.92).toFixed(3);
-    }
-    if (heroCardEl) {
-      heroCardEl.style.translate = "0 " + (t * 92).toFixed(1) + "px";
-      heroCardEl.style.opacity = (1 - fade).toFixed(3);
-    }
-  }
-
-  function onScroll() {
-    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-    const y = window.scrollY;
-    const ratio = scrollable > 0 ? Math.min(1, Math.max(0, y / scrollable)) : 0;
-
-    if (progressBar) progressBar.style.transform = `scaleX(${ratio})`;
-
-    if (backToTop) {
-      const show = y > window.innerHeight * 0.6;
-      backToTop.hidden = !show;
-      backToTop.classList.toggle("is-visible", show);
-      backToTop.style.setProperty("--scroll-progress", ratio);
-    }
-
-    if (nav) {
-      nav.classList.toggle("is-scrolled", y > 20);
-      // Hide only when moving down, past the hero, and not mid-menu.
-      const goingDown = y > lastY + 4;
-      const menuOpen = navLinks.classList.contains("open");
-      if (y > window.innerHeight * 0.8 && !menuOpen) {
-        nav.classList.toggle("is-hidden", goingDown);
-      } else {
-        nav.classList.remove("is-hidden");
-      }
-    }
-    heroParallax(y);
-    revealSkipped();
-    lastY = y;
-    ticking = false;
-  }
-
-  window.addEventListener(
-    "scroll",
-    function () {
-      // rAF-throttled: at most one recalculation per frame.
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(onScroll);
-      }
-    },
-    { passive: true }
-  );
-  onScroll();
-
-  if (backToTop) {
-    backToTop.addEventListener("click", function () {
-      window.scrollTo({ top: 0, behavior: !motionOn() ? "auto" : "smooth" });
-      document.querySelector(".logo").focus({ preventScroll: true });
-    });
-  }
-
-  /* ---------- Nav scrollspy ---------- */
-  const navAnchors = [...document.querySelectorAll(".nav-links a[href^='#']")];
-  const watched = navAnchors
-    .map((anchor) => document.querySelector(anchor.getAttribute("href")))
-    .filter(Boolean);
-
-  if (watched.length) {
-    const spy = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          navAnchors.forEach(function (anchor) {
-            const active = anchor.getAttribute("href") === `#${entry.target.id}`;
-            anchor.classList.toggle("is-current", active);
-            if (active) anchor.setAttribute("aria-current", "true");
-            else anchor.removeAttribute("aria-current");
-          });
-        });
-      },
-      { rootMargin: "-20% 0px -70% 0px" }
-    );
-    watched.forEach(function (section) { spy.observe(section); });
-    // The town has no nav link; reaching it clears the highlight.
-    const town = document.getElementById("hero");
-    if (town) spy.observe(town);
-  }
-
-  /* ---------- Count-up stats ---------- */
-  const statValues = [...document.querySelectorAll(".stat-value[data-count]")];
-
-  if (statValues.length) {
-    const countObserver = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          countObserver.unobserve(entry.target);
-
-          const target = Number(entry.target.dataset.count);
-          const done = () => entry.target.closest(".stat").classList.add("is-done");
-
-          if (!motionOn() || target === 0) {
-            entry.target.textContent = String(target);
-            done();
-            return;
-          }
-
-          const duration = 1100;
-          const start = performance.now();
-          (function step(now) {
-            const t = Math.min(1, (now - start) / duration);
-            // Ease-out cubic, so the number decelerates into place.
-            entry.target.textContent = String(Math.round(target * (1 - Math.pow(1 - t, 3))));
-            if (t < 1) requestAnimationFrame(step);
-            else done();
-          })(start);
-        });
-      },
-      { threshold: 0.5 }
-    );
-    statValues.forEach(function (el) {
-      if (motionOn() && Number(el.dataset.count) > 0) el.textContent = "0";
-      countObserver.observe(el);
-    });
-  }
-
-})();
+    if (H.on && WO) { const a = clamp((viewTop(WO) + H.h2Top - H.barBot + 14) / 14);
+      if (a !== H.a) { H.a = a; H.head.forEach(e => { e.style.opacity = a < 1 ? a.toFixed(3) : ''; }); } }
+    if (moving) raf = requestAnimationFrame(tick);
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  let lastW = 0;
+  const remeasure = () => { measure(); H.p = -1; kick(); };
+  addEventListener('scroll', kick, { passive: true });
+  if (gal) gal.addEventListener('focusin', e => { const card = H.on && e.target.closest('.card'); if (!card) return;
+    requestAnimationFrame(() => { const want = clamp((card.offsetLeft - gal.offsetLeft - (gal.clientWidth - card.offsetWidth) / 2) / H.D) * H.D;
+      scrollTo({ top: H.top - H.T + H.lead + want }); }); });
+  addEventListener('resize', () => { if (innerWidth !== lastW || !H.on) { lastW = innerWidth; remeasure(); } else { measure(); kick(); } });
+  addEventListener('load', remeasure);
+  if (document.fonts) document.fonts.ready.then(remeasure);
+  new MutationObserver(kick).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  lastW = innerWidth; measure(); tick();
+}
+/* gallery buttons: step one frame at a time. While the scroll drives the row, they scroll the page to that frame */
+if (gal && galNav) {
+  const [galPrev, galNext] = galNav.querySelectorAll('button');
+  const galUpd = () => { const max = gal.scrollWidth - gal.clientWidth; galNav.hidden = max < 4; galPrev.disabled = gal.scrollLeft < 4; galNext.disabled = gal.scrollLeft > max - 4; };
+  const galGo = d => {
+    const c = gal.querySelector('.card'), step = c ? c.offsetWidth + parseFloat(getComputedStyle(gal).columnGap || 0) : gal.clientWidth;
+    if (H.on) { const to = Math.max(0, Math.min(H.D, gal.scrollLeft + d * step)); scrollTo({ top: H.top - H.T + H.lead + to, behavior: 'smooth' }); return; }
+    gal.scrollBy({ left: d * step, behavior: root.classList.contains('sc') ? 'smooth' : 'auto' });
+  };
+  galPrev.addEventListener('click', () => galGo(-1));
+  galNext.addEventListener('click', () => galGo(1));
+  gal.addEventListener('scroll', galUpd, { passive: true });
+  addEventListener('resize', galUpd);
+  galUpd();
+}
+}

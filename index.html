@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-rv-steps="5">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,20 +9,19 @@
   <meta name="author" content="Mahden Saleh" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <link rel="canonical" href="https://smahden.github.io/" />
-  <meta name="theme-color" content="#0a1020" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#f7f9fd" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#94603f" />
 
   <!-- Open Graph and Twitter cards: what a recruiter sees when the link is shared -->
   <meta property="og:site_name" content="Mahden Saleh" />
   <meta property="og:title" content="Mahden Saleh | Full-Stack Software Engineer" />
-  <meta property="og:description" content="Nine projects across machine learning, software engineering, front end, back end, and security. Real, tested code you can read and run." />
+  <meta property="og:description" content="A pixel-art town you walk through from morning to night: nine tested projects across machine learning, software engineering, front end, back end, and security." />
   <meta property="og:type" content="profile" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:url" content="https://smahden.github.io/" />
   <meta property="og:image" content="https://smahden.github.io/assets/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Mahden Saleh, full-stack software engineer, with the five disciplines he works in" />
+  <meta property="og:image:alt" content="Mahden Saleh, full-stack software engineer: a note pinned to a board in a pixel-art town" />
   <meta property="profile:first_name" content="Mahden" />
   <meta property="profile:last_name" content="Saleh" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -30,22 +29,21 @@
   <meta name="twitter:description" content="Nine projects across machine learning, software engineering, front end, back end, and security." />
   <meta name="twitter:image" content="https://smahden.github.io/assets/og-cover.png" />
 
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💻</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><path fill='%23c8553d' d='M7 1h2v1h2v1h2v1h2v2H1V4h2V3h2V2h2z'/><path fill='%23fff2e5' d='M2 6h12v9H2z'/><path fill='%2394603f' d='M6 9h4v6H6z'/><path fill='%233b2a1f' d='M2 15h12v1H2z'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Figtree:wght@400;500;600&family=Inter:wght@600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 
   <script>
-    // Runs before first paint so the page never flashes the wrong mode.
-    // Animation is the default for everyone; the nav toggle turns it off and
-    // that choice is remembered.
+    // Runs before first paint. The tour animates as you scroll, unless the device asks for reduced motion;
+    // a visitor can still turn the animations on from the note on the first panel, and that choice is kept.
     (function () {
-      var root = document.documentElement;
-      var stored = null;
-      try { stored = localStorage.getItem("motion"); } catch (e) { stored = null; }
-      root.setAttribute("data-motion", stored || "on");
-      root.classList.add("has-js");
+      var root = document.documentElement, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, forced = false;
+      try { forced = localStorage.getItem("tour-motion") === "on"; } catch (e) {}
+      window.__motionForced = reduce && forced;
+      if (!reduce || forced) root.classList.add("fx", "sc");
+      if (reduce && forced) root.classList.add("mo");
     })();
   </script>
 
@@ -58,7 +56,7 @@
   "name": "Mahden Saleh | Full-Stack Software Engineer in Kansas City",
   "inLanguage": "en-US",
   "dateCreated": "2026-04-26T00:00:00+00:00",
-  "dateModified": "2026-11-29T00:00:00+00:00",
+  "dateModified": "2026-12-16T00:00:00+00:00",
   "primaryImageOfPage": "https://smahden.github.io/assets/og-cover.png",
   "mainEntity": {
     "@type": "Person",
@@ -271,598 +269,132 @@
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
+<a class="skip" href="#about">Skip to content</a>
+<div id="hero" aria-label="Mahden Town">
+  <div id="town-stage">
+    <canvas id="town-canvas" tabindex="-1" aria-label="Pixel-art town. In explore mode, use W A S D or the arrow keys to walk; walk into a door to read about that building."></canvas>
+    <div class="town-joystick" id="town-joystick" aria-hidden="true"><span></span></div>
+    <div class="town-prompt" id="town-prompt"><span id="town-prompt-text"></span><button type="button" id="town-prompt-btn">Enter</button></div>
+  </div>
+  <ul id="town-travel-list"></ul>
+</div>
+<dialog id="town-dialog"><span id="town-dialog-icon"></span><h2 id="town-dialog-title"></h2><div id="town-dialog-body"></div><button type="button" id="town-dialog-close">Close</button></dialog>
 
-  <header class="nav" id="top">
-    <div class="nav-inner">
-      <a href="#top" class="logo"><span class="logo-mark">&lt;/&gt;</span> mahden.saleh</a>
-      <nav aria-label="Primary">
-        <ul class="nav-links">
-          <li><a href="#about">About</a></li>
-          <li><a href="#skills">Skills</a></li>
-          <li><a href="#projects">Projects</a></li>
-          <li><a href="#experience">Experience</a></li>
-          <li><a href="#certifications">Certifications</a></li>
-          <li><a href="#contact">Contact</a></li>
-        </ul>
-      </nav>
-      <div class="nav-actions">
-        <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
-          <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-          <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-        </button>
-        <button id="motion-toggle" aria-pressed="true" aria-label="Toggle animations" title="Toggle animations">
-          <svg class="icon-motion-on" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 5-6 5-6"/></svg>
-          <svg class="icon-motion-off" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/></svg>
-        </button>
-        <button id="menu-toggle" aria-label="Open menu" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
+<div class="bar">
+  <a class="chip mark" href="#intro">Mahden Saleh</a>
+  <div class="right">
+    <div class="chip clock" aria-live="off"><i class="orb" aria-hidden="true"></i><b id="time">07:00</b><span id="phase">Morning</span></div>
+    <button class="chip" id="explore" type="button" aria-pressed="false">Explore freely</button>
+  </div>
+</div>
+<div class="xhint chip">Walk with <kbd>WASD</kbd> or <kbd>arrows</kbd>, or tap where to go. Walk into a door to read about it. <kbd>Esc</kbd> to return.</div>
+
+<main>
+  <section class="ch c intro" id="intro" data-place="board" data-hour="7">
+    <div class="pw t-board"><div class="panel">
+      <div class="paper" data-k="0 1"><span class="pin" data-k="0 1" aria-hidden="true"></span>
+      <p class="where" data-r><i></i>Kansas City, Missouri</p>
+      <h1 data-r>Mahden Saleh</h1>
+      <p class="lede" data-r>Full-stack software engineer. I drew this town in code. Scroll, and I’ll walk you through it from morning to night.</p>
+      <div class="btns" data-r><a class="btn" href="#about">Start the day</a><button class="btn alt" type="button" id="explore2">Explore on your own</button></div>
+      <p class="motion-note" id="motion-note" hidden></p>
       </div>
-    </div>
-  </header>
+      <p class="hint sticky"><svg width="14" height="18" viewBox="0 0 7 9" aria-hidden="true"><path fill="#cdc2de" d="M3 0h1v6h1V5h1V4h1v1H6v1H5v1H4v1H3V7H2V6H1V5H0V4h1v1h1v1h1z"/></svg>Scroll to walk</p>
+    </div></div>
+  </section>
 
-  <main id="main">
-    <!-- ============ HERO: MAHDEN TOWN ============ -->
-    <section class="town" id="hero" aria-label="Mahden Town, an interactive map of this portfolio">
-      <div class="town-hud" id="town-hud">
-        <button class="town-hud-toggle" id="town-hud-toggle" type="button" aria-expanded="true" aria-controls="town-hud-body" aria-label="Hide intro card">
-          <span aria-hidden="true">ℹ️</span>
-        </button>
-        <div class="town-hud-body" id="town-hud-body">
-          <p class="eyebrow">Kansas City, Missouri</p>
-          <h1>Mahden Saleh.</h1>
-          <p class="town-pitch">
-            Full-stack software engineer. Welcome to my town: walk around and step
-            into any building to see my skills, projects, and experience.
-          </p>
-          <div class="town-cta">
-            <a class="btn btn-primary" href="cv.pdf" download>Download résumé</a>
-            <a class="btn btn-ghost" href="#about">Classic view ↓</a>
-          </div>
-          <ul class="hero-social" aria-label="Social links">
-            <li><a href="https://github.com/smahden" target="_blank" rel="noopener" aria-label="GitHub">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.4 4.6 18.4 5 18.4 5c.6 1.6.2 2.8.1 3.1.7.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6a11.5 11.5 0 0 0 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>
-            </a></li>
-            <li><a href="https://www.linkedin.com/in/mahden" target="_blank" rel="noopener" aria-label="LinkedIn">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20.4 20.4h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.2 2.4 4.2 5.4v6.3zM5.3 7.4a2 2 0 1 1 0-4.1 2 2 0 0 1 0 4.1zm1.8 13H3.6V9h3.5v11.4zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 1 .8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7c0-1-.8-1.7-1.8-1.7z"/></svg>
-            </a></li>
-            <li><a href="mailto:msmahden@gmail.com" aria-label="Email">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-            </a></li>
-          </ul>
-        </div>
+  <section class="ch r" id="about" data-place="about" data-hour="9">
+    <div class="pw t-wood"><div class="panel"><i class="nail" data-k=".5 .62" aria-hidden="true"></i><i class="nail" data-k=".6 .72" aria-hidden="true"></i><i class="nail" data-k=".7 .82" aria-hidden="true"></i><i class="nail" data-k=".8 .92" aria-hidden="true"></i>
+      <p class="where" data-r><i></i>Mahden’s house · 9:00</p>
+      <h2 data-r>Hi, I’m Mahden.</h2>
+      <p data-r>I’m a computer science graduate and a full-stack developer. I like owning a feature end to end: the data model, the API, and the interface people actually touch. I’m looking for roles that combine solid engineering with applied AI, like recommendation systems and adaptive products.</p>
+      <div class="facts" data-rg><div data-r><b>Kansas City, MO</b><span>where I live</span></div><div data-r><b>B.S. Computer Science</b><span>my degree</span></div><div data-r><b>Full stack + applied AI</b><span>what I build</span></div></div>
+    </div></div>
+  </section>
+
+  <section class="ch l" id="thesis" data-place="ai" data-hour="11.5">
+    <div class="pw t-graph"><div class="panel" data-k=".4 .62">
+      <p class="where" data-r><i></i>The AI lab · 11:30</p>
+      <h2 data-r>My thesis taught 41 kids math. It worked.</h2>
+      <div class="big" data-r><strong data-r="grow" data-count="20" data-pre="+" data-post="%">+20%</strong><span class="grade" data-k=".78 .94" aria-hidden="true">Significant<small>p &lt; 0.05</small></span><span>average test-score improvement across 41 Grade&nbsp;4 students (Wilcoxon signed-rank, p&nbsp;&lt;&nbsp;0.05)</span></div>
+      <p data-r>IDA is an adaptive learning platform I led as team lead. It assesses each student and uses content-based filtering to build a personal path through order of operations, aimed at their weak spots.</p>
+      <p class="stack" data-r>React (Vite) · Sass · PHP · MySQL · designed in Figma · tested in a real classroom</p>
+    </div></div>
+  </section>
+
+  <section class="ch r" id="skills" data-place="backend" data-hour="13">
+    <div class="pw t-peg"><div class="panel">
+      <div class="plate" data-k=".2 .45"><p class="where" data-r><i></i>Workshop row · 13:00</p><h2 data-r>Every building on this street is a tool I use.</h2></div>
+      <div class="skills">
+        <div data-k=".3 .62"><b>Languages</b><span>JavaScript, Python, Java, C, C++, C#, PHP, R, SQL</span></div>
+        <div data-k=".37 .69"><b>Front end</b><span>React, Vite, Sass, responsive and accessible UI, Figma</span></div>
+        <div data-k=".44 .76"><b>Back end</b><span>Node.js, Express, FastAPI, PHP, REST APIs, JWT auth</span></div>
+        <div data-k=".51 .83"><b>Data</b><span>MySQL, SQLite, SQLAlchemy, schema design, query tuning</span></div>
+        <div data-k=".58 .9"><b>AI</b><span>Content-based filtering, recommendation systems, data analytics</span></div>
+        <div data-k=".65 .97"><b>Tools</b><span>Azure, Git, GitHub Actions, Jest, Pytest, Agile</span></div>
       </div>
+    </div></div>
+  </section>
 
-      <div class="town-stage" id="town-stage">
-        <canvas id="town-canvas" tabindex="0" role="application"
-          aria-label="Mahden Town. Use W A S D or the arrow keys to walk, E to enter a building, or click and tap to walk somewhere. The building list below the map opens each building directly."></canvas>
-        <div class="town-joystick" id="town-joystick" aria-hidden="true"><span></span></div>
-        <div class="town-prompt" id="town-prompt" role="status" aria-live="polite">
-          <span class="town-prompt-text" id="town-prompt-text"></span>
-          <button type="button" class="town-prompt-btn" id="town-prompt-btn">Enter</button>
-        </div>
-        <p class="town-help" aria-hidden="true">
-          <span class="help-keys"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> walk · <kbd>E</kbd> enter · </span>click or tap to walk there
-        </p>
+  <section class="ch r" id="projects" data-place="projects" data-hour="15">
+    <div class="pw t-wall"><div class="panel">
+      <p class="where" data-r><i></i>The gallery · 15:00</p>
+      <h2 data-r>Things I’ve built.</h2>
+      <div class="gal" tabindex="0" aria-label="Nine projects, scroll sideways">
+        <article class="card" data-cat="ml-ai"><i class="lamp" data-k="0.45 0.55" aria-hidden="true"></i><div class="shot" data-k="0.15 0.48"><img src="projects/recolab/docs/screenshot.png" alt="RecoLab demo ranking security modules from a two-item taste profile" width="1200" height="820" loading="lazy" decoding="async"></div><div class="t" data-k="0.38 0.55"><h3>RecoLab</h3><p>A recommender from scratch: TF-IDF and cosine similarity with no numpy. The browser matches the Python scores exactly. 56 tests.</p><p class="lk"><a href="projects/recolab/web/">Demo</a><a href="https://github.com/smahden/portfolio/tree/main/projects/recolab">Source</a></p></div></article>
+        <article class="card" data-cat="security"><i class="lamp" data-k="0.45 0.55" aria-hidden="true"></i><div class="shot" data-k="0.15 0.48"><img src="projects/sentinel/docs/screenshot.png" alt="Sentinel security report grading a site F with a critical CORS finding" width="1100" height="900" loading="lazy" decoding="async"></div><div class="t" data-k="0.38 0.55"><h3>Sentinel</h3><p>Grades a site’s security headers A to F and finds committed secrets without printing them. 90 tests.</p><p class="lk"><a href="projects/sentinel/docs/report.html">Report</a><a href="https://github.com/smahden/portfolio/tree/main/projects/sentinel">Source</a></p></div></article>
+        <article class="card" data-cat="front-end"><i class="lamp" data-k="0.45 0.55" aria-hidden="true"></i><div class="shot" data-k="0.15 0.48"><img src="projects/uikit/docs/screenshot.png" alt="UIKit component demo in dark mode with a modal dialog open" width="1180" height="880" loading="lazy" decoding="async"></div><div class="t" data-k="0.38 0.55"><h3>UIKit</h3><p>Seven accessible components in 400 lines, tested by pressing real keys and checking where focus lands.</p><p class="lk"><a href="projects/uikit/">Demo</a><a href="https://github.com/smahden/portfolio/tree/main/projects/uikit">Source</a></p></div></article>
+        <article class="card" data-cat="software-engineering back-end"><i class="lamp" data-k="0.45 0.55" aria-hidden="true"></i><div class="shot" data-k="0.15 0.48"><img src="projects/taskflow/docs/screenshot.png" alt="TaskFlow Kanban board with To Do, In Progress and Done columns" width="1200" height="760" loading="lazy" decoding="async"></div><div class="t" data-k="0.38 0.55"><h3>TaskFlow</h3><p>A Kanban board with drag and drop, JWT login and per-user boards. Every move renumbers cards in one transaction.</p><p class="lk"><a href="https://github.com/smahden/portfolio/tree/main/projects/taskflow">Source</a></p></div></article>
+        <article class="card" data-cat="back-end software-engineering"><i class="lamp" data-k="0.45 0.55" aria-hidden="true"></i><div class="shot" data-k="0.15 0.48"><img src="projects/shoplite/docs/screenshot.png" alt="ShopLite interactive OpenAPI documentation listing auth and product endpoints" width="1200" height="760" loading="lazy" decoding="async"></div><div class="t" data-k="0.38 0.55"><h3>ShopLite</h3><p>A FastAPI shop backend: carts with stock control, and checkout that freezes prices into order history.</p><p class="lk"><a href="https://github.com/smahden/portfolio/tree/main/projects/shoplite">Source</a></p></div></article>
+        <article class="card" data-cat="front-end"><i class="lamp" data-k="0.45 0.55" aria-hidden="true"></i><div class="shot" data-k="0.15 0.48"><img src="projects/devmetrics/docs/screenshot.png" alt="DevMetrics dashboard showing stars, forks and a weekly commit chart" width="1200" height="760" loading="lazy" decoding="async"></div><div class="t" data-k="0.38 0.55"><h3>DevMetrics</h3><p>Commit cadence, languages and contributors for any public GitHub repo, with every chart hand-drawn in SVG.</p><p class="lk"><a href="projects/devmetrics/?repo=facebook/react">Demo</a><a href="https://github.com/smahden/portfolio/tree/main/projects/devmetrics">Source</a></p></div></article>
+        <article class="card" data-cat="ml-ai"><i class="lamp" data-k="0.45 0.55" aria-hidden="true"></i><div class="shot" data-k="0.15 0.48"><img src="assets/covers/ida.svg" alt="IDA, an adaptive learning platform" width="1200" height="760" loading="lazy" decoding="async" class="full"></div><div class="t" data-k="0.38 0.55"><h3>IDA</h3><p>My thesis: an adaptive math platform for Grade 4. It builds each student’s own path, and scores rose 20%.</p><p class="lk"><a href="#thesis">The study</a></p></div></article>
+        <article class="card" data-cat="back-end"><i class="lamp" data-k="0.45 0.55" aria-hidden="true"></i><div class="shot" data-k="0.15 0.48"><img src="assets/covers/ems.svg" alt="Employee Management System" width="1200" height="760" loading="lazy" decoding="async" class="full"></div><div class="t" data-k="0.38 0.55"><h3>Employee records</h3><p>Built in my ToonCity internship: a PHP and MySQL records app with validated CRUD and a tuned schema.</p></div></article>
+        <article class="card" data-cat="front-end"><i class="lamp" data-k="0.45 0.55" aria-hidden="true"></i><div class="shot" data-k="0.15 0.48"><img src="assets/portfolio-screenshot.png" alt="This site: a pixel-art town with a wooden sign panel" width="1440" height="900" loading="lazy" decoding="async" class="full"></div><div class="t" data-k="0.38 0.55"><h3>This town</h3><p>The site you’re on: a canvas town in plain JavaScript, with no libraries and no image files.</p><p class="lk"><a href="https://github.com/smahden/smahden.github.io">Source</a></p></div></article>
       </div>
+      <div class="galnav" hidden><button type="button" aria-label="Previous project">‹</button><button type="button" aria-label="Next project">›</button></div>
+    </div></div>
+  </section>
 
-      <nav class="town-travel" aria-label="Town buildings">
-        <span class="town-travel-label" aria-hidden="true">Fast travel</span>
-        <ul id="town-travel-list"></ul>
-      </nav>
-    </section>
+  <section class="ch l" id="experience" data-place="experience" data-hour="17">
+    <div class="pw t-scroll"><div class="panel">
+      <p class="where" data-r><i></i>The guild hall · 17:00</p>
+      <h2 data-r>Where I’ve worked and studied.</h2>
+      <div class="job" data-r><b>Software engineer / IT support intern, ToonCity</b><span>May – July 2024</span><p>Built their internal employee-management app in PHP, Sass and MySQL, with validated REST-style CRUD and a schema tuned for fast lookups.</p></div>
+      <div class="job" data-r><b>B.S. Computer Science</b><span>Data structures, automata, AI, data analytics, software engineering</span></div>
+      <span class="seal" data-k=".8 .95" aria-hidden="true">M</span>
+    </div></div>
+  </section>
 
-    <dialog class="town-dialog" id="town-dialog" aria-labelledby="town-dialog-title">
-      <div class="town-dialog-frame">
-        <header class="town-dialog-head">
-          <span class="town-dialog-icon" id="town-dialog-icon" aria-hidden="true"></span>
-          <h2 id="town-dialog-title"></h2>
-          <button type="button" class="town-dialog-close" id="town-dialog-close" aria-label="Leave building">✕</button>
-        </header>
-        <div class="town-dialog-body" id="town-dialog-body"></div>
-      </div>
-    </dialog>
+  <section class="ch l" id="certifications" data-place="certs" data-hour="18.6">
+    <div class="pw t-trophy"><div class="panel">
+      <p class="where" data-r><i></i>The trophy hall · 18:30</p>
+      <h2 data-r>Certified, and you can check.</h2>
+      <ul class="certs">
+        <li><svg class="cup" data-k="0.30 0.52" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f0c040" d="M1 2h14v1H1zM2 3h12v2H2zM3 5h10v2H3zM4 7h8v1H4zM5 8h6v1H5zM7 9h2v2H7zM5 11h6v1H5zM4 12h8v1H4z"/><path fill="#c48a1c" d="M0 3h2v1H0zM0 4h1v3H0zM1 6h2v1H1zM14 3h2v1h-2zM15 4h1v3h-1zM13 6h2v1h-2zM12 3h2v2h-2zM11 5h2v2h-2zM10 7h2v1h-2zM9 8h2v1H9zM8 9h1v2H8zM9 11h2v1H9zM10 12h2v1h-2z"/><path fill="#fff2b8" d="M2 2h4v1H2zM3 3h1v3H3zM4 6h1v2H4z"/><path fill="#4a2c16" d="M3 13h10v3H3z"/><path fill="#6b4224" d="M3 13h10v1H3z"/><path fill="#e0b85a" d="M6 14h4v1H6z"/></svg><div class="plaque" data-k="0.46 0.60"><a href="https://learn.microsoft.com/en-au/users/mahdensaleh/credentials/33b54c79259f3595">Microsoft Azure Fundamentals</a><small>Aug 2022</small></div></li>
+        <li><svg class="cup" data-k="0.40 0.62" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f0c040" d="M7 0h2v2H7zM6 2h4v1H6zM1 3h14v1H1zM2 4h12v1H2zM4 5h8v2H4zM3 7h4v1H3zM9 7h4v1H9zM3 8h2v1H3zM11 8h2v1h-2zM7 9h2v2H7zM5 11h6v1H5zM4 12h8v1H4z"/><path fill="#c48a1c" d="M9 2h1v1H9zM11 4h3v1h-3zM10 5h2v2h-2zM11 7h2v1h-2zM12 8h1v1h-1zM8 9h1v2H8zM9 11h2v1H9zM10 12h2v1h-2z"/><path fill="#fff2b8" d="M7 0h1v2H7zM2 3h4v1H2zM5 5h1v2H5z"/><path fill="#4a2c16" d="M3 13h10v3H3z"/><path fill="#6b4224" d="M3 13h10v1H3z"/><path fill="#e0b85a" d="M6 14h4v1H6z"/></svg><div class="plaque" data-k="0.56 0.70"><a href="https://www.coursera.org/account/accomplishments/verify/IXX37TNN8CIN">Google AI Fundamentals</a><small>Jun 2026</small></div></li>
+        <li><svg class="cup" data-k="0.50 0.72" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f0c040" d="M7 0h2v1H7zM5 1h6v1H5zM4 2h8v1H4zM3 3h10v3H3zM4 6h8v1H4zM5 7h6v1H5zM6 8h4v1H6zM7 9h2v2H7zM5 11h6v1H5zM4 12h8v1H4z"/><path fill="#c48a1c" d="M1 3h2v1H1zM0 4h1v3H0zM1 7h4v1H1zM13 3h2v1h-2zM15 4h1v3h-1zM11 7h4v1h-4zM11 3h2v3h-2zM10 6h2v1h-2zM9 7h1v2H9zM8 9h1v2H8zM9 11h2v1H9zM10 12h2v1h-2zM9 1h2v1H9zM10 2h2v1h-2z"/><path fill="#fff2b8" d="M5 2h2v1H5zM4 3h1v3H4zM7 0h1v1H7z"/><path fill="#4a2c16" d="M3 13h10v3H3z"/><path fill="#6b4224" d="M3 13h10v1H3z"/><path fill="#e0b85a" d="M6 14h4v1H6z"/></svg><div class="plaque" data-k="0.66 0.80"><a href="https://www.coursera.org/account/accomplishments/verify/EUM4UPIIPV8D">Google Project Management</a><small>Sep 2025</small></div></li>
+        <li><svg class="cup" data-k="0.60 0.82" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#a3322b" d="M3 0h3v1H3zM4 1h3v1H4zM5 2h3v1H5zM6 3h2v1H6zM10 0h3v1h-3zM9 1h3v1H9zM8 2h3v1H8zM8 3h2v1H8z"/><path fill="#f0c040" d="M6 4h4v1H6zM5 5h6v1H5zM4 6h8v3H4zM5 9h6v1H5zM6 10h4v1H6zM7 11h2v1H7zM5 12h6v1H5z"/><path fill="#c48a1c" d="M10 5h1v1h-1zM11 6h1v3h-1zM10 9h1v1h-1zM9 10h1v1H9zM7 6h2v2H7zM8 11h1v1H8zM9 12h2v1H9z"/><path fill="#fff2b8" d="M6 5h2v1H6zM5 6h1v2H5z"/><path fill="#4a2c16" d="M3 13h10v3H3z"/><path fill="#6b4224" d="M3 13h10v1H3z"/><path fill="#e0b85a" d="M6 14h4v1H6z"/></svg><div class="plaque" data-k="0.76 0.90"><a href="https://verify.certiport.com/">Certiport HTML and CSS</a><small>Oct 2024</small></div></li>
+      </ul>
+    </div></div>
+  </section>
 
-    <!-- ============ STATS ============ -->
-    <section class="stats-band" aria-label="Portfolio at a glance">
-      <div class="container stats-grid">
-        <div class="stat">
-          <span class="stat-value" data-count="9">9</span>
-          <span class="stat-label">Projects built</span>
-        </div>
-        <div class="stat">
-          <span class="stat-value" data-count="5">5</span>
-          <span class="stat-label">Disciplines covered</span>
-        </div>
-        <div class="stat">
-          <span class="stat-value" data-count="195">195</span>
-          <span class="stat-label">Automated tests</span>
-        </div>
-        <div class="stat">
-          <span class="stat-value" data-count="0">0</span>
-          <span class="stat-label">Runtime dependencies</span>
-        </div>
-      </div>
-    </section>
+  <section class="ch c" id="contact" data-place="contact" data-hour="21.5">
+    <div class="pw t-mail"><div class="panel">
+      <span class="stamp" data-k=".35 .6" aria-hidden="true"><i><svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><g fill="currentColor"><rect x="4" y="1" width="1" height="1"/><rect x="3" y="2" width="3" height="1"/><rect x="2" y="3" width="5" height="1"/><rect x="1" y="4" width="7" height="1"/><rect x="2" y="5" width="5" height="3"/></g><rect x="4" y="6" width="1" height="2" fill="rgba(0,0,0,.45)"/><rect x="7" y="1" width="1" height="1" fill="#ffd166"/></svg>KC</i></span><span class="postmark" data-k=".62 .82" aria-hidden="true">Kansas City<br>MO · 21:30</span>
+      <p class="where" data-r><i></i>The post office · 21:30</p>
+      <h2 data-r>The lights are on. Let’s talk.</h2>
+      <p data-r>I’m looking for a software engineering role: front end, back end, full stack or applied AI.</p>
+      <a data-r class="mail" href="mailto:msmahden@gmail.com">msmahden@gmail.com</a>
+      <div class="btns" data-r><a class="btn" href="cv.pdf">Résumé</a><a class="btn alt" href="https://github.com/smahden">GitHub</a><a class="btn alt" href="https://www.linkedin.com/in/mahden">LinkedIn</a></div>
+      <dl class="addr" data-r><dt>To</dt><dd>You, the person hiring</dd><dt>From</dt><dd>Mahden Saleh, Kansas City, Missouri</dd></dl>
+      <p class="foot" data-r>The whole town is hand-drawn on a canvas with no libraries and no image files.</p>
+    </div></div>
+  </section>
+</main>
 
-    <!-- ============ ABOUT ============ -->
-    <section id="about" class="section">
-      <div class="container">
-        <header class="section-head">
-          <h2 class="section-title">About</h2>
-          <p class="section-lede">A full-stack engineer who likes owning a feature from the database to the screen.</p>
-        </header>
-        <div class="about-grid">
-          <div class="about-text">
-            <p>
-              I'm a Computer Science graduate and a
-              full-stack developer who enjoys owning features across the whole stack:
-              designing the data model, building the API, and crafting the interface
-              people actually use.
-            </p>
-            <p>
-              For my thesis I built <strong>IDA</strong>, an adaptive Grade&nbsp;4
-              mathematics platform that personalizes learning paths with content-based
-              filtering. As a software engineer and IT support intern at ToonCity, I developed an
-              internal employee-management system with PHP, Sass, and MySQL.
-            </p>
-            <p>
-              I work user-first and Agile, and I'm especially interested in roles where
-              I can combine solid engineering with applied AI: recommendation systems,
-              adaptive experiences, and data-driven products.
-            </p>
-            <p>Technologies I've been working with recently:</p>
-            <ul class="tech-list">
-              <li>JavaScript &amp; Python</li>
-              <li>React (Vite) &amp; Sass</li>
-              <li>Node.js &amp; Express</li>
-              <li>PHP &amp; FastAPI</li>
-              <li>MySQL &amp; SQLite</li>
-              <li>Git &amp; GitHub Actions</li>
-            </ul>
-          </div>
-          <aside class="about-facts">
-            <div class="fact-card">
-              <h3>Quick facts</h3>
-              <ul>
-                <li><strong>Location</strong> Kansas City, MO</li>
-                <li><strong>Focus</strong> Front end, back end, full stack, AI</li>
-                <li><strong>Degree</strong> B.S. Computer Science</li>
-                <li><strong>Certified</strong> Azure, Google PM, HTML &amp; CSS</li>
-                <li><strong>Email</strong> <a href="mailto:msmahden@gmail.com">msmahden@gmail.com</a></li>
-              </ul>
-            </div>
-          </aside>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ SKILLS ============ -->
-    <section id="skills" class="section section-alt">
-      <div class="container">
-        <header class="section-head">
-          <h2 class="section-title">Skills</h2>
-          <p class="section-lede">The languages, frameworks and tools I use to build and test real projects.</p>
-        </header>
-        <div class="skills-grid">
-          <div class="skill-card">
-            <div class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
-            <h3>Languages</h3>
-            <ul class="chips">
-              <li>JavaScript</li><li>Python</li><li>Java</li><li>C</li><li>C++</li>
-              <li>C#</li><li>PHP</li><li>R</li><li>SQL</li><li>HTML5</li><li>CSS3</li>
-            </ul>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 20V9"/></svg></div>
-            <h3>Front End</h3>
-            <ul class="chips">
-              <li>React</li><li>Vite</li><li>Sass</li><li>Responsive Design</li>
-              <li>Single-Page Apps</li><li>Component-Based UI</li><li>Figma</li>
-              <li>Accessibility</li>
-            </ul>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/></svg></div>
-            <h3>Back End &amp; APIs</h3>
-            <ul class="chips">
-              <li>Node.js</li><li>Express</li><li>FastAPI</li><li>PHP</li>
-              <li>RESTful APIs</li><li>CRUD</li><li>JWT Auth</li><li>Data Validation</li>
-            </ul>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
-            <h3>Databases</h3>
-            <ul class="chips">
-              <li>MySQL</li><li>SQLite</li><li>SQLAlchemy</li><li>Relational DB Design</li>
-              <li>Schema Design</li><li>Query Optimization</li>
-            </ul>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M19 9h3M19 15h3M2 9h3M2 15h3"/></svg></div>
-            <h3>AI &amp; CS Foundations</h3>
-            <ul class="chips">
-              <li>Artificial Intelligence</li><li>Content-Based Filtering</li>
-              <li>Recommendation Systems</li><li>Data Analytics</li>
-              <li>Data Structures &amp; Algorithms</li><li>OOP</li><li>MVC</li>
-            </ul>
-          </div>
-          <div class="skill-card">
-            <div class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H8a6 6 0 1 1 5.7-7.9A4.5 4.5 0 1 1 17.5 19z"/></svg></div>
-            <h3>Cloud, Tools &amp; Testing</h3>
-            <ul class="chips">
-              <li>Microsoft Azure</li><li>Git &amp; GitHub</li><li>GitHub Actions (CI)</li>
-              <li>Jest</li><li>Pytest</li><li>VS Code</li><li>Agile / SDLC</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ PROJECTS ============ -->
-    <section id="projects" class="section">
-      <div class="container">
-        <header class="section-head">
-          <h2 class="section-title">Projects</h2>
-          <p class="section-lede">Nine projects with tests, documentation and source you can read.</p>
-        </header>
-
-        <div class="filters" id="project-filters" role="group" aria-label="Filter projects by discipline">
-          <button type="button" class="filter" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="filter" data-filter="ml-ai" aria-pressed="false">ML &amp; AI</button>
-          <button type="button" class="filter" data-filter="software-engineering" aria-pressed="false">Software Engineering</button>
-          <button type="button" class="filter" data-filter="front-end" aria-pressed="false">Front End</button>
-          <button type="button" class="filter" data-filter="back-end" aria-pressed="false">Back End</button>
-          <button type="button" class="filter" data-filter="security" aria-pressed="false">Cybersecurity</button>
-        </div>
-        <p class="filter-status" id="filter-status" role="status" aria-live="polite"></p>
-
-        <div class="projects-grid" id="projects-grid">
-
-          <article class="project-card is-featured" data-category="ml-ai">
-            <div class="project-shot" aria-hidden="true">
-              <img src="assets/covers/ida.svg" alt="" loading="lazy" />
-            </div>
-            <header class="project-head">
-              <span class="project-badge">ML &amp; AI</span>
-              <span class="project-kicker">Thesis project, team lead</span>
-            </header>
-            <h3>IDA: Adaptive Mathematics Platform</h3>
-            <p>
-              My thesis, which I led as team lead: a full-stack adaptive learning
-              platform that teaches Order of Operations to Grade 4 students. IDA
-              assesses each student's performance and uses content-based filtering (an
-              applied recommendation system) to generate personalized learning paths
-              targeting their weak areas. Designed in Figma, built as a
-              component-based React SPA, and tested in a real classroom.
-            </p>
-            <p class="project-result">
-              <strong>+20%</strong>
-              <span>average test-score improvement across 41 Grade&nbsp;4 students <em>(Wilcoxon signed-rank, p &lt; 0.05)</em></span>
-            </p>
-            <ul class="chips project-tech">
-              <li>React (Vite)</li><li>Sass</li><li>PHP</li><li>MySQL</li><li>Content-Based Filtering</li>
-            </ul>
-          </article>
-
-
-          <article class="project-card" data-category="ml-ai">
-            <a class="project-shot" href="projects/recolab/web/" target="_blank" rel="noopener" tabindex="-1">
-              <img src="projects/recolab/docs/screenshot.png" alt="RecoLab demo ranking security modules from a two-item taste profile" loading="lazy" />
-            </a>
-            <header class="project-head">
-              <span class="project-badge">ML &amp; AI</span>
-              <span class="project-links">
-                <a href="projects/recolab/web/" target="_blank" rel="noopener" aria-label="RecoLab live demo">Live ↗</a>
-                <a href="https://github.com/smahden/portfolio/tree/main/projects/recolab" target="_blank" rel="noopener" aria-label="RecoLab source code">Code ↗</a>
-              </span>
-            </header>
-            <h3>RecoLab: Content-Based Recommender</h3>
-            <p>
-              A recommendation engine written from scratch: TF-IDF vectorization,
-              cosine similarity, user taste profiles, and ranking metrics, with no numpy
-              and no scikit-learn, so the math is visible and tested. The browser demo
-              recomputes the same cosine similarity in JavaScript and produces scores
-              identical to the Python CLI. 56 tests.
-            </p>
-            <ul class="chips project-tech">
-              <li>Python</li><li>TF-IDF</li><li>Cosine similarity</li><li>Pytest</li><li>JavaScript</li>
-            </ul>
-          </article>
-
-          <article class="project-card" data-category="security">
-            <a class="project-shot" href="projects/sentinel/docs/report.html" target="_blank" rel="noopener" tabindex="-1">
-              <img src="projects/sentinel/docs/screenshot.png" alt="Sentinel security report grading a site F with a critical CORS finding" loading="lazy" />
-            </a>
-            <header class="project-head">
-              <span class="project-badge">Cybersecurity</span>
-              <span class="project-links">
-                <a href="projects/sentinel/docs/report.html" target="_blank" rel="noopener" aria-label="Sample Sentinel report">Report ↗</a>
-                <a href="https://github.com/smahden/portfolio/tree/main/projects/sentinel" target="_blank" rel="noopener" aria-label="Sentinel source code">Code ↗</a>
-              </span>
-            </header>
-            <h3>Sentinel: Security Audit Toolkit</h3>
-            <p>
-              Defensive tooling that audits systems you control: it grades HTTP security
-              headers A–F (flagging present-but-weak values, not just missing ones),
-              scans a source tree for committed credentials with every value redacted,
-              and scores password strength by entropy plus the patterns that make a
-              strong-looking password guessable. 90 tests; exits non-zero for CI.
-            </p>
-            <ul class="chips project-tech">
-              <li>Python</li><li>CSP / HSTS</li><li>Secret scanning</li><li>Entropy</li><li>Pytest</li>
-            </ul>
-          </article>
-
-          <article class="project-card" data-category="front-end">
-            <a class="project-shot" href="projects/uikit/" target="_blank" rel="noopener" tabindex="-1">
-              <img src="projects/uikit/docs/screenshot.png" alt="UIKit component demo in dark mode with a modal dialog open" loading="lazy" />
-            </a>
-            <header class="project-head">
-              <span class="project-badge">Front End</span>
-              <span class="project-links">
-                <a href="projects/uikit/" target="_blank" rel="noopener" aria-label="UIKit live demo">Live ↗</a>
-                <a href="https://github.com/smahden/portfolio/tree/main/projects/uikit" target="_blank" rel="noopener" aria-label="UIKit source code">Code ↗</a>
-              </span>
-            </header>
-            <h3>UIKit: Accessible Components</h3>
-            <p>
-              Seven accessible components in ~400 lines of dependency-free JavaScript:
-              a modal that traps and restores focus, tabs with roving tabindex, a
-              combobox driven by <code>aria-activedescendant</code>, live-region toasts,
-              and form validation wired through <code>aria-describedby</code>. 27 tests
-              drive it with real key presses and assert where focus lands.
-            </p>
-            <ul class="chips project-tech">
-              <li>JavaScript</li><li>ARIA</li><li>Keyboard UX</li><li>CSS custom properties</li><li>Playwright</li>
-            </ul>
-          </article>
-
-          <article class="project-card" data-category="software-engineering back-end">
-            <a class="project-shot" href="https://github.com/smahden/portfolio/tree/main/projects/taskflow" target="_blank" rel="noopener" tabindex="-1">
-              <img src="projects/taskflow/docs/screenshot.png" alt="TaskFlow Kanban board with To Do, In Progress and Done columns" loading="lazy" />
-            </a>
-            <header class="project-head">
-              <span class="project-badge">Software Engineering</span>
-              <span class="project-links">
-                <a href="https://github.com/smahden/portfolio/tree/main/projects/taskflow" target="_blank" rel="noopener" aria-label="TaskFlow source code">Code ↗</a>
-              </span>
-            </header>
-            <h3>TaskFlow: Kanban Task Manager</h3>
-            <p>
-              A full-stack Kanban board with native drag-and-drop, JWT authentication,
-              and per-user boards, columns, and cards. The Express API renumbers card
-              positions transactionally on every move, and 22 Jest + Supertest tests
-              cover auth, ownership enforcement, and movement edge cases.
-            </p>
-            <ul class="chips project-tech">
-              <li>Node.js</li><li>Express</li><li>SQLite</li><li>JWT</li><li>Jest</li>
-            </ul>
-          </article>
-
-          <article class="project-card" data-category="back-end software-engineering">
-            <a class="project-shot" href="https://github.com/smahden/portfolio/tree/main/projects/shoplite" target="_blank" rel="noopener" tabindex="-1">
-              <img src="projects/shoplite/docs/screenshot.png" alt="ShopLite interactive OpenAPI documentation listing auth and product endpoints" loading="lazy" />
-            </a>
-            <header class="project-head">
-              <span class="project-badge">Back End</span>
-              <span class="project-links">
-                <a href="https://github.com/smahden/portfolio/tree/main/projects/shoplite" target="_blank" rel="noopener" aria-label="ShopLite source code">Code ↗</a>
-              </span>
-            </header>
-            <h3>ShopLite: E-commerce API</h3>
-            <p>
-              A production-style backend: searchable product catalog, per-user carts
-              with stock control, and checkout that snapshots prices into immutable
-              order history, so later catalog edits never rewrite what a customer paid.
-              Money is stored as integer cents. 22 pytest tests.
-            </p>
-            <ul class="chips project-tech">
-              <li>Python</li><li>FastAPI</li><li>SQLAlchemy</li><li>SQLite</li><li>Pytest</li>
-            </ul>
-          </article>
-
-          <article class="project-card" data-category="front-end">
-            <a class="project-shot" href="projects/devmetrics/?repo=facebook/react" target="_blank" rel="noopener" tabindex="-1">
-              <img src="projects/devmetrics/docs/screenshot.png" alt="DevMetrics dashboard showing stars, forks and a weekly commit chart" loading="lazy" />
-            </a>
-            <header class="project-head">
-              <span class="project-badge">Front End</span>
-              <span class="project-links">
-                <a href="projects/devmetrics/?repo=facebook/react" target="_blank" rel="noopener" aria-label="DevMetrics live demo">Live ↗</a>
-                <a href="https://github.com/smahden/portfolio/tree/main/projects/devmetrics" target="_blank" rel="noopener" aria-label="DevMetrics source code">Code ↗</a>
-              </span>
-            </header>
-            <h3>DevMetrics: GitHub Analytics</h3>
-            <p>
-              Instant analytics for any public GitHub repository: weekly commit
-              cadence, language share, and contributor load, with every chart
-              hand-rolled in SVG and zero dependencies. Handles the stats API's
-              202-and-retry behavior, rate limits, and shareable deep links.
-            </p>
-            <ul class="chips project-tech">
-              <li>JavaScript</li><li>SVG</li><li>GitHub API</li><li>GitHub Pages</li>
-            </ul>
-          </article>
-
-          <article class="project-card" data-category="back-end">
-            <div class="project-shot" aria-hidden="true">
-              <img src="assets/covers/ems.svg" alt="" loading="lazy" />
-            </div>
-            <header class="project-head">
-              <span class="project-badge">Back End</span>
-              <span class="project-kicker">Internship</span>
-            </header>
-            <h3>Employee Management System</h3>
-            <p>
-              Internal web application built during my ToonCity internship to centralize
-              employee records and streamline operations. Implemented RESTful CRUD
-              endpoints with server-side validation and form handling, and designed an
-              optimized relational schema with efficient queries and table relationships.
-            </p>
-            <ul class="chips project-tech">
-              <li>PHP</li><li>MySQL</li><li>Sass</li><li>REST APIs</li>
-            </ul>
-          </article>
-
-          <article class="project-card" data-category="front-end">
-            <a class="project-shot" href="https://github.com/smahden/portfolio" target="_blank" rel="noopener" tabindex="-1">
-              <img src="assets/portfolio-screenshot.png" alt="This portfolio's landing page in dark mode" loading="lazy" />
-            </a>
-            <header class="project-head">
-              <span class="project-badge">Front End</span>
-              <span class="project-links">
-                <a href="https://github.com/smahden/portfolio" target="_blank" rel="noopener" aria-label="Portfolio source code">Code ↗</a>
-              </span>
-            </header>
-            <h3>This Portfolio Site</h3>
-            <p>
-              The site you're reading, hand-built with semantic HTML, modern CSS
-              (custom properties, grid, <code>prefers-color-scheme</code>), and
-              dependency-free JavaScript. Fully responsive, keyboard-accessible,
-              dark/light themed, and deployed automatically to GitHub Pages.
-            </p>
-            <ul class="chips project-tech">
-              <li>HTML5</li><li>CSS3</li><li>JavaScript</li><li>GitHub Actions</li>
-            </ul>
-          </article>
-
-        </div>
-        <p class="projects-more">
-          Every project's source lives on <a href="https://github.com/smahden" target="_blank" rel="noopener">github.com/smahden ↗</a>
-        </p>
-      </div>
-    </section>
-
-    <!-- ============ EXPERIENCE ============ -->
-    <section id="experience" class="section section-alt">
-      <div class="container">
-        <header class="section-head">
-          <h2 class="section-title">Experience</h2>
-          <p class="section-lede">Where I have worked and studied.</p>
-        </header>
-        <ol class="timeline">
-          <li class="timeline-item">
-            <div class="timeline-dot" aria-hidden="true"></div>
-            <div class="timeline-body">
-              <h3>Software Engineer / IT Support Intern <span class="tl-at">ToonCity</span></h3>
-              <p class="tl-date">May 2024 - July 2024</p>
-              <ul>
-                <li>Developed an internal employee-management web application using PHP, Sass, and MySQL to centralize records and streamline operations.</li>
-                <li>Implemented RESTful CRUD operations with server-side validation and form handling for employee records.</li>
-                <li>Designed and optimized relational database schemas, queries, and table relationships for efficient, reliable data retrieval.</li>
-                <li>Integrated front-end and back-end components for dynamic content rendering and a responsive user experience.</li>
-              </ul>
-            </div>
-          </li>
-          <li class="timeline-item">
-            <div class="timeline-dot" aria-hidden="true"></div>
-            <div class="timeline-body">
-              <h3>B.S. in Computer Science</h3>
-              <p class="tl-date">Graduate</p>
-              <ul>
-                <li>Relevant coursework: Data Structures, Automata Theory, Artificial Intelligence, Data Analytics, Software Engineering.</li>
-                <li>Thesis: IDA, a full-stack adaptive learning platform for Grade 4 mathematics using content-based filtering (see Projects).</li>
-              </ul>
-            </div>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- ============ CERTIFICATIONS ============ -->
-    <section id="certifications" class="section">
-      <div class="container">
-        <header class="section-head">
-          <h2 class="section-title">Certifications</h2>
-          <p class="section-lede">Each card links to the issuer, where the credential can be verified.</p>
-        </header>
-        <div class="cert-grid">
-
-          <a class="cert-card" href="https://learn.microsoft.com/en-au/users/mahdensaleh/credentials/33b54c79259f3595" target="_blank" rel="noopener">
-            <span class="cert-shot">
-              <img src="assets/certs/azure-fundamentals.jpg" width="900" height="696" loading="lazy"
-                   alt="Microsoft Certified: Azure Fundamentals certificate awarded to Mahden Saleh, August 2022" />
-            </span>
-            <h3>Microsoft Azure Fundamentals</h3>
-            <p class="cert-issuer">Microsoft, Aug 2022</p>
-            <p class="cert-id">ID: 33B54C79259F3595</p>
-            <span class="cert-verify">Verify &#8599;</span>
-          </a>
-
-          <a class="cert-card" href="https://www.coursera.org/account/accomplishments/verify/IXX37TNN8CIN" target="_blank" rel="noopener">
-            <span class="cert-shot">
-              <img src="assets/certs/google-ai-fundamentals.jpg" width="900" height="696" loading="lazy"
-                   alt="Google AI Fundamentals course certificate issued to Mahden Saleh, June 2026" />
-            </span>
-            <h3>AI Fundamentals</h3>
-            <p class="cert-issuer">Google, Jun 2026</p>
-            <p class="cert-id">ID: IXX37TNN8CIN</p>
-            <span class="cert-verify">Verify &#8599;</span>
-          </a>
-
-          <a class="cert-card" href="https://www.coursera.org/account/accomplishments/verify/EUM4UPIIPV8D" target="_blank" rel="noopener">
-            <span class="cert-shot">
-              <img src="assets/certs/google-project-management.jpg" width="900" height="696" loading="lazy"
-                   alt="Google Foundations of Project Management certificate issued to Mahden Saleh, September 2025" />
-            </span>
-            <h3>Foundations of Project Management</h3>
-            <p class="cert-issuer">Google, Sep 2025</p>
-            <p class="cert-id">ID: EUM4UPIIPV8D</p>
-            <span class="cert-verify">Verify &#8599;</span>
-          </a>
-
-          <a class="cert-card" href="https://verify.certiport.com/" target="_blank" rel="noopener">
-            <span class="cert-shot">
-              <img src="assets/certs/its-html-css.jpg" width="900" height="695" loading="lazy"
-                   alt="Certiport Information Technology Specialist certificate in HTML and CSS, awarded to Mahden Rodriguez Saleh in October 2024" />
-            </span>
-            <h3>IT Specialist: HTML &amp; CSS</h3>
-            <p class="cert-issuer">Certiport, Oct 2024</p>
-            <p class="cert-id">ID: uNxs-XM3V</p>
-            <span class="cert-verify">Verify &#8599;</span>
-          </a>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ CONTACT ============ -->
-    <section id="contact" class="section contact section-alt">
-      <div class="container contact-inner">
-        <h2 class="section-title contact-title">Let&rsquo;s build something together.</h2>
-        <p class="contact-lede">
-          I'm looking for front-end, back-end, full-stack, or AI engineering roles.
-          If you think I'd be a good fit for your team, send me a note and I'll get back to you.
-        </p>
-        <a class="contact-email" href="mailto:msmahden@gmail.com">msmahden@gmail.com</a>
-        <div class="contact-actions">
-          <a class="btn btn-primary btn-lg" href="mailto:msmahden@gmail.com">Email me <span class="wave" aria-hidden="true">👋</span></a>
-          <a class="btn btn-ghost btn-lg" href="https://www.linkedin.com/in/mahden" target="_blank" rel="noopener">LinkedIn</a>
-          <a class="btn btn-ghost btn-lg" href="cv.pdf" download>Résumé</a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="container footer-inner">
-      <p>&copy; 2026 Mahden Saleh</p>
-      <p class="footer-links">
-        <a href="https://github.com/smahden" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://www.linkedin.com/in/mahden" target="_blank" rel="noopener">LinkedIn</a>
-        <a href="https://github.com/smahden/portfolio" target="_blank" rel="noopener">Source</a>
-      </p>
-    </div>
-  </footer>
-
-  <button class="back-to-top" id="back-to-top" type="button" aria-label="Back to top" hidden>
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-  </button>
-
-  <script src="script.js?v=9"></script>
-  <script src="town.js?v=4"></script>
+<script>window.__townCtl = { night: 0, sunset: 0 };</script>
+<script src="town.js?v=10"></script>
+<script src="reveal.js?v=1"></script>
+<script src="script.js?v=20"></script>
 </body>
 </html>
