@@ -3,6 +3,7 @@
    classic sections further down the page, so there is one source of truth. */
 (function () {
   "use strict";
+  const ctl = (window.__townCtl = window.__townCtl || {});
 
   const canvas = document.getElementById("town-canvas");
   if (!canvas || !canvas.getContext) return;
@@ -26,7 +27,7 @@
   const hudToggle = document.getElementById("town-hud-toggle");
 
   const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const calm = () => reducedQuery.matches;
+  const calm = () => reducedQuery.matches && !window.__motionForced;
 
   /* ================= World ================= */
   const T = 16;            // logical pixels per tile
@@ -123,19 +124,19 @@
   /* ================= Buildings ================= */
   const B = (o) => Object.assign({ w: 6, h: 6 }, o);
   const buildings = [
-    B({ id: "about", name: "Mahden's House", short: "About me", icon: "🏠", x: 2, y: 5, style: "house", roof: "#e5786a", wall: "#fff1d6", content: () => cloneOf("#about .about-grid") }),
-    B({ id: "languages", name: "Language Library", short: "Languages", icon: "📚", x: 9, y: 5, style: "library", roof: "#7c8ce3", wall: "#f7ecd2", content: () => cloneOf("#skills .skill-card", 0) }),
-    B({ id: "frontend", name: "Front-End Studio", short: "Front end", icon: "🎨", x: 16, y: 5, style: "studio", roof: "#e88bc4", wall: "#fff4f0", content: () => cloneOf("#skills .skill-card", 1) }),
-    B({ id: "backend", name: "Back-End Workshop", short: "Back end", icon: "🛠️", x: 26, y: 5, style: "workshop", roof: "#e6a54f", wall: "#fdf0dc", content: () => cloneOf("#skills .skill-card", 2) }),
-    B({ id: "databases", name: "Database Vault", short: "Databases", icon: "🗄️", x: 33, y: 5, style: "vault", roof: "#7f8a9c", wall: "#d4d9e1", content: () => cloneOf("#skills .skill-card", 3) }),
-    B({ id: "ai", name: "AI Lab", short: "AI & CS", icon: "🤖", x: 40, y: 5, style: "dome", roof: "#5cc6bb", wall: "#eefaf8", content: () => cloneOf("#skills .skill-card", 4) }),
-    B({ id: "cloud", name: "Cloud & Tools Tower", short: "Cloud & tools", icon: "☁️", x: 2, y: 15, style: "tower", roof: "#6fb4ea", wall: "#eef6ff", content: () => cloneOf("#skills .skill-card", 5) }),
-    B({ id: "projects", name: "Project Gallery", short: "Projects", icon: "🖼️", x: 10, y: 15, style: "columns", roof: "#caa36c", wall: "#fbf3e2", wide: true, content: () => cloneOf("#projects-grid") }),
-    B({ id: "experience", name: "Experience Guild Hall", short: "Experience", icon: "📜", x: 32, y: 15, style: "hall", roof: "#a9764f", wall: "#fbeedb", content: () => cloneOf("#experience .timeline") }),
-    B({ id: "certs", name: "Trophy Hall", short: "Certifications", icon: "🏆", x: 40, y: 15, style: "columns", roof: "#e9c45b", wall: "#fffaf0", trophy: true, wide: true, content: () => cloneOf("#certifications .cert-grid") }),
-    B({ id: "contact", name: "Post Office", short: "Contact", icon: "✉️", x: 21, y: 23, h: 5, style: "post", roof: "#e3625b", wall: "#fff4e6", content: () => cloneOf("#contact .contact-inner") }),
+    B({ id: "about", name: "Mahden's House", short: "About me", icon: "", x: 2, y: 5, style: "house", roof: "#e5786a", wall: "#fff1d6", content: () => cloneOf("#about .about-grid") }),
+    B({ id: "languages", name: "Language Library", short: "Languages", icon: "", x: 9, y: 5, style: "library", roof: "#7c8ce3", wall: "#f7ecd2", content: () => cloneOf("#skills .skill-card", 0) }),
+    B({ id: "frontend", name: "Front-End Studio", short: "Front end", icon: "", x: 16, y: 5, style: "studio", roof: "#e88bc4", wall: "#fff4f0", content: () => cloneOf("#skills .skill-card", 1) }),
+    B({ id: "backend", name: "Back-End Workshop", short: "Back end", icon: "", x: 26, y: 5, style: "workshop", roof: "#e6a54f", wall: "#fdf0dc", content: () => cloneOf("#skills .skill-card", 2) }),
+    B({ id: "databases", name: "Database Vault", short: "Databases", icon: "", x: 33, y: 5, style: "vault", roof: "#7f8a9c", wall: "#d4d9e1", content: () => cloneOf("#skills .skill-card", 3) }),
+    B({ id: "ai", name: "AI Lab", short: "AI & CS", icon: "", x: 40, y: 5, style: "dome", roof: "#5cc6bb", wall: "#eefaf8", content: () => cloneOf("#skills .skill-card", 4) }),
+    B({ id: "cloud", name: "Cloud & Tools Tower", short: "Cloud & tools", icon: "", x: 2, y: 15, style: "tower", roof: "#6fb4ea", wall: "#eef6ff", content: () => cloneOf("#skills .skill-card", 5) }),
+    B({ id: "projects", name: "Project Gallery", short: "Projects", icon: "", x: 10, y: 15, style: "columns", roof: "#caa36c", wall: "#fbf3e2", wide: true, content: () => cloneOf("#projects-grid") }),
+    B({ id: "experience", name: "Experience Guild Hall", short: "Experience", icon: "", x: 32, y: 15, style: "hall", roof: "#a9764f", wall: "#fbeedb", content: () => cloneOf("#experience .timeline") }),
+    B({ id: "certs", name: "Trophy Hall", short: "Certifications", icon: "", x: 40, y: 15, style: "columns", roof: "#e9c45b", wall: "#fffaf0", trophy: true, wide: true, content: () => cloneOf("#certifications .cert-grid") }),
+    B({ id: "contact", name: "Post Office", short: "Contact", icon: "", x: 21, y: 23, h: 5, style: "post", roof: "#e3625b", wall: "#fff4e6", content: () => cloneOf("#contact .contact-inner") }),
   ];
-  const board = { id: "board", name: "Town Board", short: "Town board", icon: "📋", x: 22, y: 6, w: 4, h: 2, style: "board", content: boardContent };
+  const board = { id: "board", name: "Town Board", short: "Town board", icon: "", x: 22, y: 6, w: 4, h: 2, style: "board", content: boardContent };
 
   buildings.forEach((b) => {
     fill(solid, b.x, b.y, b.x + b.w - 1, b.y + b.h - 1, 1);
@@ -575,6 +576,7 @@
     player.fast = !!fast;
     showMarker(path.length ? path[path.length - 1] : { x: wx, y: wy });
   }
+  ctl.walkToPlace = (id) => { const b = places.find((p) => p.id === id); if (b) walkTo(b.front.x, b.front.y + 4, null, true); };
   const marker = { x: 0, y: 0, t: 1 };
   function showMarker(p) { marker.x = p.x; marker.y = p.y; marker.t = 0; }
 
@@ -676,7 +678,7 @@
   window.addEventListener("keydown", (e) => {
     if (dialog.open || e.metaKey || e.ctrlKey || e.altKey || typingTarget(e.target)) return;
     const k = e.key.toLowerCase();
-    const onTown = visibleRatio > 0.5 || canvasFocused;
+    const onTown = ctl.explore ? (visibleRatio > 0.5 || canvasFocused) : canvasFocused;
     if (!onTown) return;
     if (MOVE[k]) {
       const arrow = k.startsWith("arrow");
@@ -800,6 +802,7 @@
   /* ================= Dialog ================= */
   let returnFocus = null;
   function openPlace(b, from) {
+    if (ctl.onOpen) { player.path = null; player.pending = null; player.vx = player.vy = 0; keys.clear(); ctl.onOpen(b.id); return; }
     if (dialog.open) return;
     const content = b.content();
     dialogTitle.textContent = b.name;
@@ -869,7 +872,8 @@
   new ResizeObserver(resize).observe(stage);
 
   /* ================= Update ================= */
-  let nightAmt = root.getAttribute("data-theme") === "light" ? 0 : 1;
+  let nightAmt = typeof ctl.night === "number" ? ctl.night : (root.getAttribute("data-theme") === "light" ? 0 : 1);
+  let sunsetAmt = 0;
   const SPEED = 80;
 
   function update(dt, time) {
@@ -925,13 +929,14 @@
     });
     marker.t = Math.min(1, marker.t + dt * 1.4);
 
-    const night = root.getAttribute("data-theme") === "light" ? 0 : 1;
+    const night = typeof ctl.night === "number" ? ctl.night : (root.getAttribute("data-theme") === "light" ? 0 : 1);
     nightAmt += (night - nightAmt) * (1 - Math.exp(-dt * 3.2));
+    sunsetAmt += ((ctl.sunset || 0) - sunsetAmt) * (1 - Math.exp(-dt * 3.2));
 
     // Smooth camera follow, clamped to the world.
     const vw = cw / zoom, vh = ch / zoom;
     const lead = calm() ? 0 : 0.25;
-    let tx = player.x + player.vx * lead - vw / 2, ty = player.y - 8 + player.vy * lead - vh / 2;
+    let tx = player.x + player.vx * lead - vw / 2 - (ctl.explore ? 0 : (ctl.shiftX || 0)) * vw, ty = player.y - 8 + player.vy * lead - vh / 2 + (ctl.explore ? 0 : (ctl.shiftY || 0)) * vh;
     tx = vw >= WW ? (WW - vw) / 2 : Math.max(0, Math.min(WW - vw, tx));
     ty = vh >= WH ? (WH - vh) / 2 : Math.max(0, Math.min(WH - vh, ty));
     if (!cam.snapped) { cam.x = tx; cam.y = ty; cam.snapped = true; }
@@ -1120,6 +1125,11 @@
       });
     }
 
+    // Golden hour: a warm wash before night falls.
+    if (sunsetAmt > 0.01) {
+      g.fillStyle = `rgba(255,122,54,${0.22 * sunsetAmt})`;
+      g.fillRect(vx0 - 2, vy0 - 2, vx1 - vx0 + 4, vy1 - vy0 + 4);
+    }
     // Night: darken, then add warm light from lamps, windows and fireflies.
     if (nightAmt > 0.01) {
       g.fillStyle = `rgba(22,26,74,${0.5 * nightAmt})`;
@@ -1170,6 +1180,8 @@
     // and slide them down past any label they would cover.
     g.font = `700 ${fs}px Inter, system-ui, sans-serif`;
     const labels = [];
+    // the page's fixed bar (name, clock, buttons) and review strip cover the town: labels keep clear of them too
+    const covers = [...document.querySelectorAll(".bar .chip, .mock")].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.bottom > 0);
     places.forEach((b) => {
       const [x0, roofY] = toS(b.px + b.pw / 2, b.py + b.roofTop);
       const left = (b.px - camX) * zoom, right = (b.px + b.pw - camX) * zoom;
@@ -1178,23 +1190,30 @@
       // iPhone browsers measure emoji as ~0 wide in canvas, so the icon gets a
       // fixed slot and only the plain text is measured.
       const text = b.short;
-      const iconW = fs * 1.35, gap = fs * 0.35, pad = fs * 0.6;
+      const iconW = 0, gap = 0, pad = fs * 0.7;
       const textW = g.measureText(text).width;
       const tw = pad + iconW + gap + textW + pad, th = fs * 1.75;
       const y0 = roofY - (th * sc) / 2 - 3;   // sits just above the roof's highest point
       const half = (tw / 2) * sc + 6, halfH = (th / 2) * sc + 4;
-      const sx = Math.max(half, Math.min(cw - half, x0));
-      const sy = Math.max(halfH, Math.min(ch - halfH, y0));
-      labels.push({ b, text, iconW, gap, pad, tw, th, sc, sx, sy, w: tw * sc, h: th * sc, pinned: Math.abs(sx - x0) > 0.5 });
+      // a label stays with its house: it fades out as it nears a screen edge, so none is ever cut off or left behind
+      const room = Math.min(x0 - half, cw - half - x0, y0 - halfH, ch - halfH - y0);
+      let alpha = Math.max(0, Math.min(1, room / 28));
+      const lw = (tw / 2) * sc, lh = (th / 2) * sc;
+      covers.forEach((r) => {
+        const gap = Math.max(r.left - (x0 + lw), (x0 - lw) - r.right, r.top - (y0 + lh), (y0 - lh) - r.bottom);
+        alpha = Math.min(alpha, Math.max(0, Math.min(1, (gap - 2) / 16)));
+      });
+      if (alpha <= 0) return;
+      labels.push({ b, text, iconW, gap, pad, tw, th, sc, sx: x0, sy: y0, w: tw * sc, h: th * sc, alpha, pinned: false });
     });
     labels.sort((p, q) => (q.b.near > 0.5) - (p.b.near > 0.5) || p.pinned - q.pinned);
     const placed = [];
     const hits = (l) => placed.some((o) => Math.abs(o.sx - l.sx) < (o.w + l.w) / 2 + 4 && Math.abs(o.sy - l.sy) < (o.h + l.h) / 2 + 3);
     labels.forEach((l) => {
       for (let tries = 0; tries < 4 && hits(l); tries++) l.sy += l.h + 6;
-      if (hits(l) || l.sy > ch - l.h / 2) return;   // no room: skip rather than overlap
+      if (hits(l) || l.sy > ch - l.h / 2 - 4) return;   // no room: skip rather than overlap
       placed.push(l);
-      g.save(); g.translate(l.sx, l.sy); g.scale(l.sc, l.sc);
+      g.save(); g.globalAlpha = l.alpha; g.translate(l.sx, l.sy); g.scale(l.sc, l.sc);
       g.fillStyle = "rgba(59,47,74,.35)"; roundRect(g, -l.tw / 2 + 1.5, -l.th / 2 + 2.5, l.tw, l.th, l.th / 2); g.fill();
       g.fillStyle = l.b.near > 0.5 ? "#fff3b0" : "#fffaf0";
       roundRect(g, -l.tw / 2, -l.th / 2, l.tw, l.th, l.th / 2); g.fill();
