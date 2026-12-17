@@ -2,7 +2,7 @@
 
 A fast, responsive, accessible portfolio site built with **plain HTML, CSS, and JavaScript** — no frameworks, no build step, nothing to install. It deploys automatically to **GitHub Pages** on every push.
 
-**Live site:** https://smahden.github.io/
+**Live site:** https://mahden.com/
 
 ## Features
 
