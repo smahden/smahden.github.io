@@ -73,6 +73,7 @@ function setExplore(on) {
   document.body.classList.toggle('explore', on);
   ctl.explore = on;
   main.inert = on;   // the hidden panels can't be tabbed into while exploring
+  root.classList.toggle('xlock', on);   // and the page doesn't scroll under the town: there's nothing to scroll to
   btnX.setAttribute('aria-pressed', String(on));
   btnX.textContent = on ? 'Back to the tour' : 'Explore freely';
   if (on) canvas.focus({ preventScroll: true }); else { showPop(null); active = null; frame(); }
