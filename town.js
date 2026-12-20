@@ -799,10 +799,27 @@
     }
   }
 
+  // The place the player is standing at, for explore mode's pop-up. It is entered within the door prompt's
+  // reach and only left a few steps further away, so standing at the edge doesn't make it flicker.
+  let here = null;
+  function updateHere() {
+    let next = here;
+    if (!here || nearPlace && nearPlace !== here || Math.hypot(player.x - here.front.x, player.y - here.front.y) > 30) next = nearPlace;
+    if (next === here) return;
+    here = next;
+    ctl.here = here ? here.id : null;
+    if (ctl.onNear) ctl.onNear(ctl.here);
+  }
+
   /* ================= Dialog ================= */
   let returnFocus = null;
   function openPlace(b, from) {
-    if (ctl.onOpen) { player.path = null; player.pending = null; player.vx = player.vy = 0; keys.clear(); ctl.onOpen(b.id); return; }
+    if (ctl.onOpen) {
+      // While exploring, the place is shown beside you and you keep walking.
+      if (!ctl.explore) { player.path = null; player.pending = null; player.vx = player.vy = 0; keys.clear(); }
+      ctl.onOpen(b.id);
+      return;
+    }
     if (dialog.open) return;
     const content = b.content();
     dialogTitle.textContent = b.name;
@@ -915,6 +932,7 @@
     } else player.phase = 0;
 
     updatePrompt();
+    updateHere();
     // Walking up into a door goes inside (re-armed after leaving the doorstep).
     if (nearPlace && nearPlace !== rearmFrom && iy < -0.5 && player.hitY && !dialog.open) openPlace(nearPlace);
 
@@ -936,12 +954,13 @@
     // Smooth camera follow, clamped to the world.
     const vw = cw / zoom, vh = ch / zoom;
     const lead = calm() ? 0 : 0.25;
-    let tx = player.x + player.vx * lead - vw / 2 - (ctl.explore ? 0 : (ctl.shiftX || 0)) * vw, ty = player.y - 8 + player.vy * lead - vh / 2 + (ctl.explore ? 0 : (ctl.shiftY || 0)) * vh;
+    let tx = player.x + player.vx * lead - vw / 2 - (ctl.explore ? (ctl.popX || 0) : (ctl.shiftX || 0)) * vw, ty = player.y - 8 + player.vy * lead - vh / 2 + (ctl.explore ? (ctl.popY || 0) : (ctl.shiftY || 0)) * vh;
     tx = vw >= WW ? (WW - vw) / 2 : Math.max(0, Math.min(WW - vw, tx));
     ty = vh >= WH ? (WH - vh) / 2 : Math.max(0, Math.min(WH - vh, ty));
     if (!cam.snapped) { cam.x = tx; cam.y = ty; cam.snapped = true; }
     const ce = 1 - Math.exp(-dt * 5);
     cam.x += (tx - cam.x) * ce; cam.y += (ty - cam.y) * ce;
+    ctl.sx = ((player.x - cam.x) * zoom) / cw;   // where the player is across the screen, 0 to 1
   }
 
   /* ================= Render ================= */

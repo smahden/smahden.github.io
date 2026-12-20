@@ -68,23 +68,66 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches && !window
 
 // free explore mode
 const toChapter = { about: 'about', ai: 'thesis', languages: 'skills', frontend: 'skills', backend: 'skills', databases: 'skills', cloud: 'skills', projects: 'projects', experience: 'experience', certs: 'certifications', contact: 'contact', board: 'intro' };
+const main = document.querySelector('main'), pop = document.getElementById('xpop'), popSay = document.getElementById('xpop-say');
 function setExplore(on) {
   document.body.classList.toggle('explore', on);
   ctl.explore = on;
+  main.inert = on;   // the hidden panels can't be tabbed into while exploring
   btnX.setAttribute('aria-pressed', String(on));
   btnX.textContent = on ? 'Back to the tour' : 'Explore freely';
-  if (on) canvas.focus({ preventScroll: true }); else { active = null; frame(); }
+  if (on) canvas.focus({ preventScroll: true }); else { showPop(null); active = null; frame(); }
 }
+/* explore mode: the building you're standing at pops up beside you, its panel already pinned, stamped and hung,
+   and goes away when you walk off. It sits on the side of the screen away from you, and the camera eases you clear */
+let popCh = null, popT = 0;
+function showPop(id) {
+  const ch = id && ctl.explore ? toChapter[id] || 'intro' : null;
+  if (ch === popCh) return;
+  popCh = ch;
+  clearTimeout(popT);
+  if (!ch) {
+    ctl.popX = ctl.popY = 0;
+    pop.classList.remove('show');
+    popSay.textContent = '';
+    popT = setTimeout(() => { pop.hidden = true; pop.replaceChildren(); }, reduce ? 0 : 250);
+    return;
+  }
+  const src = document.getElementById(ch).querySelector('.pw'), pw = src.cloneNode(true);
+  pw.querySelectorAll('#explore2, .motion-note').forEach(n => n.remove());   // they only work on the tour itself
+  [pw, ...pw.querySelectorAll('[id]')].forEach(n => n.removeAttribute('id'));
+  pw.style.removeProperty('top');
+  pw.style.setProperty('--e', 1); pw.style.setProperty('--x', 0);
+  pw.querySelectorAll('[data-k]').forEach(n => { n.style.setProperty('--c', 1); n.classList.add('on'); n.classList.remove('idle'); });
+  pw.querySelectorAll('[data-r]').forEach(n => n.style.setProperty('--p', 1));
+  pw.querySelectorAll('[data-count]').forEach(n => { n.textContent = (n.dataset.pre || '') + n.dataset.count + (n.dataset.post || ''); });
+  const narrow = innerWidth <= 760, left = !narrow && (ctl.sx ?? .5) > .5, title = (pw.querySelector('h1, h2') || {}).textContent || '';
+  pop.className = 'xpop ' + (narrow ? 'low' : left ? 'left' : 'right') + (src.matches('.wide, .t-wall') ? ' wide' : '');
+  pop.setAttribute('aria-label', title);
+  pop.replaceChildren(pw);
+  pop.hidden = false;
+  pop.scrollTop = 0;
+  const g = pw.querySelector('.gal'), nav = pw.querySelector('.galnav');
+  if (g && nav) popGallery(g, nav);
+  ctl.popX = narrow ? 0 : left ? .2 : -.2; ctl.popY = narrow ? .22 : 0;
+  popSay.textContent = title;
+  requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add('show')));
+}
+function popGallery(g, nav) {
+  const [prev, next] = nav.querySelectorAll('button');
+  const upd = () => { const max = g.scrollWidth - g.clientWidth; nav.hidden = max < 4; prev.disabled = g.scrollLeft < 4; next.disabled = g.scrollLeft > max - 4; };
+  const go = d => { const c = g.querySelector('.card'); g.scrollBy({ left: d * (c ? c.offsetWidth + parseFloat(getComputedStyle(g).columnGap || 0) : g.clientWidth), behavior: reduce ? 'auto' : 'smooth' }); };
+  prev.addEventListener('click', () => go(-1));
+  next.addEventListener('click', () => go(1));
+  g.addEventListener('scroll', upd, { passive: true });
+  requestAnimationFrame(upd);
+}
+// a link to another part of the page leaves explore mode, so the page can take you there
+pop.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) setExplore(false); });
 btnX.addEventListener('click', () => setExplore(!ctl.explore));
 btnX2.addEventListener('click', () => setExplore(true));
 addEventListener('keydown', e => { if (e.key === 'Escape' && ctl.explore) setExplore(false); });
-ctl.onOpen = id => {
-  if (!ctl.explore) return;
-  setExplore(false);
-  const el = document.getElementById(toChapter[id] || 'intro');
-  active = el.dataset.place;
-  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-};
+ctl.onNear = showPop;
+ctl.onOpen = id => { if (ctl.explore) showPop(id); };
 frame();
 }
 
